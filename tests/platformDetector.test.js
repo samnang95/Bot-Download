@@ -38,6 +38,9 @@ const ok = [
   ['https://vt.tiktok.com/ZSabc123/', 'tiktok', 'share', 'ZSabc123', true],
   ['https://www.tiktok.com/t/ZTabc123/', 'tiktok', 'share', 'ZTabc123', true],
   ['https://m.tiktok.com/@u/video/7234567890123456789?_r=1&_t=abc', 'tiktok', 'video', '7234567890123456789', false],
+  ['https://www.tiktok.com/@/video/7234567890123456789', 'tiktok', 'video', '7234567890123456789', false],
+  ['https://www.tiktok.com/share/video/7234567890123456789/', 'tiktok', 'video', '7234567890123456789', false],
+  ['https://m.tiktok.com/v/7234567890123456789.html', 'tiktok', 'video', '7234567890123456789', false],
 
   ['https://www.linkedin.com/posts/jane-doe_topic-activity-7123456789012345678-AbCd', 'linkedin', 'post', '7123456789012345678', false],
   ['https://www.linkedin.com/posts/nguyen-van-a_t%C3%B4i-r%E1%BA%A5t-vui-activity-7123456789012345678-AbCd?utm_source=share', 'linkedin', 'post', '7123456789012345678', false],
@@ -69,6 +72,7 @@ const failing = [
   ['https://www.facebook.com/watch/', 'unsupported_content'],
   ['https://www.facebook.com/somepage', 'unsupported_content'],
   ['https://www.tiktok.com/@some.user', 'unsupported_content'],
+  ['https://www.tiktok.com/@some.user/live', 'live'],
   ['https://www.linkedin.com/in/jane-doe/', 'unsupported_content'],
   ['https://www.linkedin.com/posts/jane-doe_no-id-here', 'unsupported_content'],
   ['javascript:alert(1)', 'invalid_url'],

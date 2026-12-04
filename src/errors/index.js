@@ -12,7 +12,7 @@ export class AppError extends Error {
 }
 
 export class UnsupportedUrlError extends AppError {
-  constructor(userMessage = "That link isn't supported. Send a link to a public Facebook video, reel or photo post.") {
+  constructor(userMessage = "That link isn't supported. Send a link to a public Facebook or TikTok post.") {
     super('unsupported url', { userMessage });
   }
 }
@@ -20,7 +20,7 @@ export class UnsupportedUrlError extends AppError {
 export class PlatformNotReadyError extends AppError {
   constructor(platformName) {
     super(`platform not enabled: ${platformName}`, {
-      userMessage: `${platformName} support is coming soon. For now I can save public Facebook videos, reels and photos.`,
+      userMessage: `${platformName} support is coming soon. For now I can save public Facebook and TikTok posts.`,
     });
   }
 }
@@ -31,9 +31,9 @@ export class NoMediaError extends AppError {
     super('no media found', {
       userMessage:
         userMessage ??
-        "I couldn't find a public video in that post.\n\n" +
-          '• Photo posts and text posts are not supported yet.\n' +
-          '• Private, friends-only and group posts need a login, so they can\'t be saved.',
+        "I couldn't find a public video or photo there.\n\n" +
+          '• The post may be private, deleted, or only visible after logging in.\n' +
+          "• Tip: open the link in a private/incognito browser window. If you can't see it there, I can't either.",
       ...opts,
     });
   }
@@ -73,6 +73,16 @@ export class DownloadError extends AppError {
     super(message, {
       userMessage: "I couldn't download that right now. Please try again in a few minutes.",
       ...opts,
+    });
+  }
+}
+
+export class RegionBlockedError extends AppError {
+  constructor() {
+    super('region blocked', {
+      userMessage:
+        "The site blocks this post for the country/network the bot runs in, so I can't download it. " +
+        'Other posts usually still work.',
     });
   }
 }

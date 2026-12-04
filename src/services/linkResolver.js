@@ -22,7 +22,7 @@ export function checkRedirect(location, currentUrl, platform) {
     if (d.platform === platform) throw new NoMediaError();
   }
   if (d.platform !== platform) {
-    throw new UnsupportedUrlError("That link redirects outside Facebook, so I can't use it.");
+    throw new UnsupportedUrlError('That link redirects to a different site, so I can\'t use it.');
   }
   return d;
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDownloadArgs, childEnv, classifyError, parseDescription, parseOutputFiles, runYtDlp, sanitizeForLog } from '../src/engines/ytdlp.js';
+import { buildDownloadArgs, childEnv, classifyError, formatSelector, parseDescription, parseDuration, parseOutputFiles, runYtDlp, sanitizeForLog } from '../src/engines/ytdlp.js';
 import { runProcess } from '../src/engines/process.js';
 import {
   DownloadError,
@@ -9,6 +9,7 @@ import {
   MediaTooLargeError,
   NoMediaError,
   PrivateContentError,
+  RegionBlockedError,
   UnsupportedUrlError,
 } from '../src/errors/index.js';
 
@@ -26,6 +27,7 @@ test('only the given extractors may run (no generic redirect-following extractor
   const args = buildDownloadArgs('https://www.facebook.com/reel/1', opts);
   assert.equal(args[args.indexOf('--use-extractors') + 1], 'facebook,facebook:reel');
   assert.equal(args[args.indexOf('--match-filter') + 1], '!is_live');
+  assert.ok(args.indexOf('--no-quiet') > args.lastIndexOf('--print'), '--no-quiet must come after --print');
 });
 
 test('child env never contains BOT_TOKEN or other secrets', () => {
@@ -48,6 +50,7 @@ test('classifies yt-dlp errors', () => {
     ['ERROR: [facebook] pfbid0x: Unable to download webpage: HTTP Error 404: Not Found', NoMediaError],
     ['File is larger than max-filesize (100 bytes > 10 bytes). Aborting.', MediaTooLargeError],
     ['[facebook] 1: Live stream does not pass filter (!is_live), skipping ..', LiveStreamError],
+    ['ERROR: [TikTok] 7139980461132074283: Your IP address is blocked from accessing this post', RegionBlockedError],
     ['ERROR: something else broke', DownloadError],
   ];
   for (const [out, Type] of cases) assert.ok(classifyError(out, { maxBytes: 10 }) instanceof Type, out);
@@ -79,4 +82,15 @@ test('parseDescription reads the JSON-encoded description line', () => {
   assert.equal(parseDescription('TBOT_DESC:null'), null);
   assert.equal(parseDescription('TBOT_DESC:NA'), null);
   assert.equal(parseDescription('nothing'), null);
+});
+
+test('format selector keeps known sizes under the limit (unknown sizes allowed)', () => {
+  assert.equal(formatSelector(1000), 'bv*[filesize<?900][filesize_approx<?900]+ba/b[filesize<?1000][filesize_approx<?1000]');
+  assert.ok(classifyError('ERROR: [facebook] 1: Requested format is not available', { maxBytes: 1 }) instanceof MediaTooLargeError);
+});
+
+test('duration marker is parsed (unknown -> null)', () => {
+  assert.equal(parseDuration('x\nTBOT_DUR:55.122\n'), 55.122);
+  assert.equal(parseDuration('TBOT_DUR:NA'), null);
+  assert.equal(parseDuration(''), null);
 });

@@ -7,7 +7,7 @@ import { sendMedia } from './sender.js';
  * Orchestrates one link: rate limit -> provider -> temp dir download -> send -> cleanup.
  * Runs in the background queue so the bot keeps answering other messages.
  */
-export function createMediaService({ config, logger, providers, queue, rateLimiter }) {
+export function createMediaService({ config, logger, providers, queue, rateLimiter, prefs }) {
   const inFlight = new Set(); // user IDs with an active job
 
   async function processOne(ctx, detection) {
@@ -18,7 +18,8 @@ export function createMediaService({ config, logger, providers, queue, rateLimit
     try {
       await ctx.replyWithChatAction('upload_video').catch(() => {});
       await withTempDir(config.tempDir, async (dir) => {
-        const items = await provider.fetch(detection, dir);
+        const maxHeight = prefs?.get(ctx.from.id).quality ?? config.maxVideoHeight;
+        const items = await provider.fetch(detection, dir, { maxHeight });
         await ctx.replyWithChatAction(items[0].type === 'video' ? 'upload_video' : 'upload_photo').catch(() => {});
         await sendMedia(ctx, items, { caption: buildCaption(provider.name, items) });
         logger.info(

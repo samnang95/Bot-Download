@@ -8,6 +8,7 @@ node_modules/
 
 # Runtime data
 tmp/
+data/
 *.log
 
 # OS / editor

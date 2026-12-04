@@ -1,14 +1,12 @@
-import { writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import { httpGet } from '../engines/http.js';
 import { checkRedirect } from '../services/linkResolver.js';
-import { DownloadError, DownloadTimeoutError, MediaTooLargeError, NoMediaError, PrivateContentError } from '../errors/index.js';
+import { DownloadError, DownloadTimeoutError, NoMediaError, PrivateContentError } from '../errors/index.js';
+import { mapLimit } from '../utils/mapLimit.js';
+import { downloadImages } from './common/media.js';
 
 export const MAX_PHOTOS = 30; // sent as up to 3 Telegram albums of 10
 const MAX_PAGE_BYTES = 4 * 1024 * 1024;
-const MAX_PHOTO_BYTES = 10 * 1024 * 1024; // Telegram's sendPhoto limit
 const FULL_SIZE_MIN = 1000; // px on the long side; smaller candidates get upgraded via the photo page
-const IMAGE_TYPES = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
 
 /**
  * Only Facebook's own image CDN, over https.
@@ -186,26 +184,7 @@ function addSetPhotos(slots, setHtml) {
 
 const CONCURRENCY = 4; // parallel requests to Facebook per job: fast, but polite
 
-/** Like Promise.all(items.map(fn)) with at most `limit` running at once; keeps order. */
-export async function mapLimit(items, limit, fn) {
-  const results = new Array(items.length);
-  let next = 0;
-  let failed = false;
-  const worker = async () => {
-    // After one failure, stop starting new items (the job is failing anyway).
-    while (!failed && next < items.length) {
-      const i = next++;
-      try {
-        results[i] = await fn(items[i], i);
-      } catch (err) {
-        failed = true;
-        throw err;
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return results;
-}
+export { mapLimit };
 
 /** Pick the best available version of each slot, upgrading small ones from their photo page. */
 async function finalizeSlots(slots, deps) {
@@ -255,25 +234,9 @@ function looksIncomplete({ photos, total }) {
   return photos.every((p) => !p.fbid);
 }
 
-/** Download photos into dir. Returns [{ type: 'photo', path, size }]. */
-export async function downloadPhotos(photos, dir, { get = httpGet } = {}) {
-  const results = await mapLimit(photos, CONCURRENCY, async (photo, i) => {
-    if (!isAllowedImageUrl(photo.url)) return null;
-    let res;
-    try {
-      res = await get(photo.url, { maxBytes: MAX_PHOTO_BYTES, headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'image/*' } });
-    } catch (err) {
-      if (err.tooLarge) throw new MediaTooLargeError(MAX_PHOTO_BYTES);
-      if (err instanceof DownloadTimeoutError || err.timedOut) throw new DownloadTimeoutError();
-      throw new DownloadError('photo download failed', { cause: err });
-    }
-    const ext = IMAGE_TYPES[res.contentType.split(';')[0].trim()];
-    if (res.status !== 200 || !ext || res.body.length === 0) return null;
-    const file = path.join(dir, `photo-${String(i + 1).padStart(2, '0')}${ext}`);
-    await writeFile(file, res.body);
-    return { type: 'photo', path: file, size: res.body.length };
-  });
-  return results.filter(Boolean);
+/** Download photos into dir (only from fbcdn.net). Returns [{ type: 'photo', path, size }]. */
+export function downloadPhotos(photos, dir, { get = httpGet, ffmpegPath } = {}) {
+  return downloadImages(photos, dir, { isAllowed: isAllowedImageUrl, get, ffmpegPath });
 }
 
 async function downloadPlan(plan, text, dir, deps) {

@@ -23,7 +23,11 @@ export async function probeVideo(file, { ffprobePath = 'ffprobe', timeoutMs = 20
  * Re-encode to H.264/AAC MP4 (max 1280px on the long side), which every Telegram client plays.
  * `-movflags +faststart` lets the video start playing before it is fully downloaded.
  */
-export async function transcodeToH264(input, output, { ffmpegPath = 'ffmpeg', timeoutMs } = {}) {
+/**
+ * Re-encode to H.264/AAC MP4 (plays everywhere in Telegram).
+ * maxKbps: cap the video bitrate, so re-encoding can't push the file over the size limit.
+ */
+export async function transcodeToH264(input, output, { ffmpegPath = 'ffmpeg', timeoutMs, maxKbps } = {}) {
   try {
     await runProcess(
       ffmpegPath,
@@ -33,6 +37,7 @@ export async function transcodeToH264(input, output, { ffmpegPath = 'ffmpeg', ti
         '-map', '0:v:0', '-map', '0:a:0?',
         '-vf', "scale='min(1280,iw)':'min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
         '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p',
+        ...(maxKbps ? ['-maxrate', `${maxKbps}k`, '-bufsize', `${maxKbps * 2}k`] : []),
         '-c:a', 'aac', '-b:a', '128k',
         '-movflags', '+faststart',
         output,
@@ -43,4 +48,9 @@ export async function transcodeToH264(input, output, { ffmpegPath = 'ffmpeg', ti
     if (err.timedOut) throw new DownloadTimeoutError();
     throw new DownloadError('transcode failed', { cause: err });
   }
+}
+
+/** Convert an image (e.g. WebP) to JPEG. */
+export async function convertToJpeg(input, output, { ffmpegPath = 'ffmpeg', timeoutMs = 30_000 } = {}) {
+  await runProcess(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-nostdin', '-y', '-i', input, '-q:v', '2', output], { timeoutMs });
 }

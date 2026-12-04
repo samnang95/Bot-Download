@@ -45,6 +45,8 @@ const schema = z.object({
   FFMPEG_PATH: optional(z.string().default('ffmpeg')),
   FFPROBE_PATH: optional(z.string().default('ffprobe')),
   MAX_CONCURRENT_DOWNLOADS: optional(z.coerce.number().int().min(1).max(10).default(2)),
+  MAX_VIDEO_HEIGHT: optional(z.coerce.number().pipe(z.union([z.literal(360), z.literal(480), z.literal(720), z.literal(1080)])).default(720)),
+  DATA_DIR: optional(z.string().default('./data')),
 });
 
 /**
@@ -73,6 +75,8 @@ export function parseConfig(env) {
     ffmpegPath: e.FFMPEG_PATH,
     ffprobePath: e.FFPROBE_PATH,
     maxConcurrentDownloads: e.MAX_CONCURRENT_DOWNLOADS,
+    maxVideoHeight: e.MAX_VIDEO_HEIGHT,
+    dataDir: path.resolve(e.DATA_DIR),
   });
 }
 

@@ -52,9 +52,13 @@ export const PLATFORMS = [
       { host: 'vm.tiktok.com', kind: 'share', short: true, re: /^\/([\w-]+)\/?$/ },
       { host: 'vt.tiktok.com', kind: 'share', short: true, re: /^\/([\w-]+)\/?$/ },
       { kind: 'share', short: true, re: /^\/t\/([\w-]+)\/?$/ },
-      { kind: 'video', re: /^\/@[\w.-]+\/video\/(\d+)\/?$/ },
-      { kind: 'photo', re: /^\/@[\w.-]+\/photo\/(\d+)\/?$/ },
+      // "@" may be empty: tiktok.com/@/video/123 is valid.
+      { kind: 'video', re: /^\/@[\w.-]*\/video\/(\d+)\/?$/ },
+      { kind: 'photo', re: /^\/@[\w.-]*\/photo\/(\d+)\/?$/ },
+      { kind: 'video', re: /^\/share\/video\/(\d+)\/?$/ },
       { kind: 'video', re: /^\/embed(?:\/v2)?\/(\d+)\/?$/ },
+      { kind: 'video', re: /^\/v\/(\d+)(?:\.html)?\/?$/ }, // old mobile links
+      { unsupported: 'live', re: /^\/@[\w.-]+\/live\/?$/ },
     ],
   },
   {

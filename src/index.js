@@ -7,6 +7,7 @@ import { createProviderRegistry } from './providers/index.js';
 import { createJobQueue } from './services/jobQueue.js';
 import { createMediaService } from './services/mediaService.js';
 import { createRateLimiter } from './services/rateLimiter.js';
+import { createUserPrefs } from './services/userPrefs.js';
 import { runProcess, killAllProcesses } from './engines/process.js';
 
 async function main() {
@@ -45,9 +46,11 @@ async function main() {
   const providers = createProviderRegistry({ config });
   const queue = createJobQueue({ concurrency: config.maxConcurrentDownloads });
   const rateLimiter = createRateLimiter({ limit: config.rateLimitPerMinute });
-  const mediaService = createMediaService({ config, logger, providers, queue, rateLimiter });
+  const prefs = createUserPrefs({ dataDir: config.dataDir, logger, defaults: { quality: config.maxVideoHeight } });
+  await prefs.load();
+  const mediaService = createMediaService({ config, logger, providers, queue, rateLimiter, prefs });
 
-  const bot = createBot({ config, logger, mediaService, providers });
+  const bot = createBot({ config, logger, mediaService, providers, prefs });
 
   // Check the token with Telegram before starting (calls getMe).
   try {
@@ -89,7 +92,7 @@ async function main() {
   // Long polling. Resolves only after bot.stop().
   await bot.start({
     drop_pending_updates: true, // ignore messages sent while the bot was offline
-    allowed_updates: ['message'],
+    allowed_updates: ['message', 'callback_query'], // callback_query: /quality buttons
     onStart: (me) => logger.info(`bot @${me.username} is running (long polling). Press Ctrl+C to stop.`),
   });
   logger.info(`bot stopped (enabled: ${providers.enabled().join(', ')})`);

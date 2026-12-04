@@ -1,20 +1,20 @@
 export function helpHandler(ctx) {
   return ctx.reply(
-    `How to use:\n` +
-      `1. On Facebook, tap Share → Copy link on a public post, video or reel.\n` +
-      `2. Paste the link here.\n` +
-      `3. I'll reply with the video or photo(s).\n\n` +
-      `What works:\n` +
-      `• Public videos and reels (including fb.watch and share links).\n` +
-      `• Public photo posts (up to 30 photos) and posts with both photos and videos.\n` +
-      `• Public photo albums (facebook.com/media/set/?set=…).\n` +
-      `• The post's text is added as the caption.\n\n` +
+    `How to use: tap Share → Copy link on a public post, then paste the link here.\n\n` +
+      `Facebook:\n` +
+      `• Videos, reels and live replays (including fb.watch and share links).\n` +
+      `• Photo posts (up to 30 photos), posts with photos and videos, public albums.\n\n` +
+      `TikTok:\n` +
+      `• Videos (including vm.tiktok.com / vt.tiktok.com short links).\n` +
+      `• Photo slideshows (the photos).\n\n` +
+      `The post's text is added as the caption.\n\n` +
       `What doesn't work:\n` +
       `• Private, friends-only and group posts, and stories (they need a login).\n` +
-      `• Text-only posts.\n` +
-      `• Videos larger than 50 MB (Telegram's bot limit).\n\n` +
+      `• LIVE broadcasts while they are live.\n` +
+      `• Posts blocked in the bot's country.\n` +
+      `• Videos over 50 MB even at 360p (Telegram's bot limit). Larger videos are sent as a smaller version.\n\n` +
       `Tip: if you can't see a post in a private/incognito browser window, I can't save it.\n\n` +
       `Please only save content you have the right to use.\n\n` +
-      `Commands:\n/start - welcome message\n/help - this message`,
+      `Commands:\n/start - welcome message\n/help - this message\n/quality - choose video quality (1080p, 720p, 480p, 360p)`,
   );
 }
