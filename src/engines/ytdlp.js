@@ -29,7 +29,10 @@ export const DEFAULT_SORT = 'res:720,vcodec:h264,acodec:aac,ext:mp4:m4a';
  * writePages: also save the web pages yt-dlp downloads (into the process cwd), so we can
  * read data yt-dlp doesn't expose, e.g. TikTok slideshow images.
  */
-export function buildDownloadArgs(url, { outDir, maxBytes, extractors, maxItems = 4, sort = DEFAULT_SORT, writePages = false }) {
+export function buildDownloadArgs(
+  url,
+  { outDir, maxBytes, extractors, maxItems = 4, sort = DEFAULT_SORT, writePages = false, skipNoFormats = false },
+) {
   return [
     '--ignore-config', // don't pick up a user/system config with cookies etc.
     '--no-cache-dir',
@@ -43,16 +46,19 @@ export function buildDownloadArgs(url, { outDir, maxBytes, extractors, maxItems 
     '--playlist-items', `1:${maxItems}`,
     '--match-filter', '!is_live', // live broadcasts never end -> can't be saved
     '--downloader', 'native', // native downloader enforces --max-filesize
+    '--concurrent-fragments', '4', // streamed (HLS/DASH) videos come in small pieces: fetch 4 at a time
     // Best quality up to 720p, preferring H.264/AAC (what Telegram plays everywhere).
     '-f', formatSelector(maxBytes),
     '-S', sort,
     ...(writePages ? ['--write-pages'] : []),
+    // Skip items without video (e.g. photos in an Instagram carousel) instead of failing.
+    ...(skipNoFormats ? ['--ignore-no-formats-error'] : []),
     '--merge-output-format', 'mp4',
     '--max-filesize', String(maxBytes),
     '-o', path.join(outDir, '%(id).80s.%(ext)s'),
     '--print', `video:${DURATION_MARKER}%(duration)s`, // printed before downloading: used to fit a size limit
     '--print', `after_move:${FILE_MARKER}%(filepath)s`,
-    '--print', `after_move:${DESC_MARKER}%(description)j`, // JSON string: stays on one line
+    '--print', `after_move:${DESC_MARKER}%(description)+j`, // JSON string (raw UTF-8): stays on one line
     // --print implies --quiet, which hides "File is larger than max-filesize": we need that message.
     '--no-quiet',
     '--',
@@ -73,9 +79,13 @@ export function formatSelector(maxBytes) {
 
 /** Video duration in seconds printed by yt-dlp, or null if unknown. */
 export function parseDuration(stdout = '') {
-  const line = stdout.split('\n').find((l) => l.startsWith(DURATION_MARKER));
-  const n = Number(line?.slice(DURATION_MARKER.length));
-  return Number.isFinite(n) && n > 0 ? n : null;
+  // Several items (a carousel): the longest one decides whether a size limit can be met.
+  const values = stdout
+    .split('\n')
+    .filter((l) => l.startsWith(DURATION_MARKER))
+    .map((l) => Number(l.slice(DURATION_MARKER.length)))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  return values.length ? Math.max(...values) : null;
 }
 
 /** Final file paths printed by yt-dlp, restricted to files inside outDir. */
@@ -109,6 +119,12 @@ export function classifyError(output, { maxBytes } = {}) {
   if (/No video found|No video formats found|There's no video in this|does not contain any video/i.test(s)) {
     return new NoMediaError();
   }
+  if (/rate-limit for accessing posts anonymously/i.test(s)) {
+    return new DownloadError('upstream rate limited', {
+      upstream: 429,
+      userMessage: 'Instagram is limiting downloads from this bot right now. Please try again in a few minutes.',
+    });
+  }
   if (/log ?in|cookies|registered users|This content isn't available|private video|Sign in/i.test(s)) {
     return new PrivateContentError();
   }
@@ -117,7 +133,7 @@ export function classifyError(output, { maxBytes } = {}) {
   // Facebook answers 404 to logged-out visitors for non-public or deleted posts.
   if (/HTTP Error 404|HTTP Error 410/i.test(s)) {
     return new NoMediaError(
-      "Facebook says that post doesn't exist for public visitors. It may be private (friends-only) or deleted. " +
+      "That post doesn't exist for public visitors. It may be private (friends-only) or deleted. " +
         'Open the link in a private/incognito browser window: if you can\'t see it there, I can\'t either.',
     );
   }
@@ -130,20 +146,43 @@ export function classifyError(output, { maxBytes } = {}) {
 /**
  * Run yt-dlp. Resolves { stdout, stderr }; rejects with a typed AppError.
  */
-export async function runYtDlp(args, { binary = 'yt-dlp', timeoutMs, maxBytes, cwd } = {}) {
+export async function runYtDlp(args, { binary = 'yt-dlp', timeoutMs, maxBytes, cwd, allowNoFormats = false } = {}) {
   let result;
   try {
     result = await runProcess(binary, args, { timeoutMs, cwd });
   } catch (err) {
     if (err.timedOut) throw new DownloadTimeoutError();
     if (err.notFound) throw new DownloadError('yt-dlp is not installed or not on PATH', { cause: err });
-    throw withDuration(classifyError(`${err.stderr ?? ''}\n${err.stdout ?? ''}`, { maxBytes }), err.stdout);
+    // Items without video (photos in a carousel) make yt-dlp exit 1 even though the rest
+    // downloaded: when those are the only errors, the run succeeded.
+    if (allowNoFormats && onlyNoFormatErrors(err.stderr)) {
+      result = { stdout: err.stdout ?? '', stderr: err.stderr ?? '' };
+    } else throw withDuration(classifyError(`${err.stderr ?? ''}\n${err.stdout ?? ''}`, { maxBytes }), err.stdout);
   }
   // yt-dlp exits 0 but skips files that are too large or filtered out.
   const all = `${result.stdout}\n${result.stderr}`;
-  if (/larger than max-filesize/i.test(all)) throw withDuration(new MediaTooLargeError(maxBytes), result.stdout);
+  if (/larger than max-filesize/i.test(all) || (allowNoFormats && NONE_FIT.test(result.stderr))) {
+    const tooLarge = withDuration(new MediaTooLargeError(maxBytes), result.stdout);
+    // Multi-item run: the caller decides (other items may have downloaded fine).
+    if (allowNoFormats) return { ...result, tooLarge };
+    throw tooLarge;
+  }
   if (/does not pass filter/i.test(all)) throw new LiveStreamError();
   return result;
+}
+
+// An item without video (a photo), or a link-preview card no allowed extractor handles.
+const NO_FORMATS = /No video formats found|There is no video in this post|No suitable extractor found/i;
+// With our size-aware format selector, "Requested format is not available" means "every format is too large".
+const NONE_FIT = /Requested format is not available/i;
+
+/**
+ * Multi-item runs: true when every ERROR line is about one item only (no video in it, or
+ * too large), so the other items are fine. At least one ERROR line is required.
+ */
+export function onlyNoFormatErrors(stderr = '') {
+  const errors = stderr.split('\n').filter((l) => l.startsWith('ERROR:'));
+  return errors.length > 0 && errors.every((l) => NO_FORMATS.test(l) || NONE_FIT.test(l));
 }
 
 /** Too-large errors carry the duration, so the caller can pick a bitrate that fits. */

@@ -6,7 +6,7 @@ export const MAX_URLS_PER_MESSAGE = 3;
 
 const REASON_MESSAGES = {
   invalid_url: "That doesn't look like a valid web link.",
-  unsupported_platform: "That site isn't supported. For now I can save public Facebook and TikTok videos and photos.",
+  unsupported_platform: "That site isn't supported. For now I can save public Facebook, TikTok, Instagram and X (Twitter) videos and photos.",
   unsupported_content: (name) =>
     `I recognized a ${name} link, but not this kind of page. Send a link to a single post, photo, album, reel or video.`,
   live: (name) => `${name} LIVE broadcasts can't be saved. Send a link to a posted video instead.`,
@@ -37,7 +37,7 @@ export function createUrlHandler({ logger, mediaService, providers }) {
     const urls = extractUrls(text, entities);
 
     if (urls.length === 0) {
-      return ctx.reply('Send me a link to a public Facebook or TikTok post (video, reel or photos).');
+      return ctx.reply('Send me a link to a public Facebook, TikTok, Instagram or X (Twitter) post (video, reel, photos or GIF).');
     }
 
     // Dedupe on the normalized URL, so the same post with/without tracking params counts once.

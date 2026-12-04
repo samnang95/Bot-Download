@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, readdir } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { bitrateCap, downloadVideoAdaptive, QUALITY_LEVELS, videoSort } from '../src/providers/common/media.js';
+import { bitrateCap, downloadVideoAdaptive, outputFiles, QUALITY_LEVELS, videoSort } from '../src/providers/common/media.js';
 import { createUserPrefs } from '../src/services/userPrefs.js';
 import { createQualityCallback, createQualityCommand, QUALITY_CALLBACK } from '../src/bot/handlers/quality.js';
 import { parseConfig } from '../src/config/index.js';
@@ -40,7 +40,7 @@ test('falls back to lower qualities when too large, each in its own folder', asy
   assert.deepEqual(tried, [['res:720', 'a0-720'], ['res:480', 'a1-480'], ['res:360', 'a2-360']]);
   assert.equal(r.height, 360);
   assert.equal(r.reduced, true);
-  assert.deepEqual((await readdir(dir)).sort(), ['a0-720', 'a1-480', 'a2-360']);
+  assert.deepEqual((await readdir(dir)).sort(), ['a2-360']); // failed attempts are deleted
 });
 
 test('too large even at 360p -> MediaTooLargeError; other errors are not retried', async () => {
@@ -127,4 +127,12 @@ test('bitrate cap and default sort', () => {
   assert.equal(bitrateCap(10_000, 1024), 100); // never below a floor
   assert.equal(videoSort(720), 'res:720,vcodec:h264,acodec:aac,ext:mp4:m4a');
   assert.equal(videoSort(480, 900), 'res:480,tbr:900,vcodec:h264,acodec:aac,ext:mp4:m4a');
+});
+
+test('output files: printed paths plus finished videos in the folder (never parts or temp files)', async () => {
+  const { writeFile } = await import('node:fs/promises');
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'tbot-test-'));
+  for (const f of ['b.mp4', 'a.mp4', 'c.f137.mp4', 'd.temp.mp4', 'e.mp4.part', 'f.jpg']) await writeFile(path.join(dir, f), 'x');
+  const files = await outputFiles(`TBOT_FILE:${path.join(dir, 'b.mp4')}\n`, dir);
+  assert.deepEqual(files.map((f) => path.basename(f)), ['b.mp4', 'a.mp4']);
 });

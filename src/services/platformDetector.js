@@ -15,7 +15,8 @@ export const PLATFORMS = [
     // before the optional-username rules, which would otherwise treat "share" as a username.
     rules: [
       { kind: 'share', short: true, re: /^\/share\/(?:p\/|reel\/)?([\w-]+)\/?$/ },
-      { unsupported: 'login_required', re: /^\/stories\// },
+      // Stories and highlights (/s/… is a shared highlight) always need a login on Instagram.
+      { unsupported: 'login_required', re: /^\/(?:stories|s)\// },
       { kind: 'post', re: /^\/(?:[\w.]+\/)?p\/([\w-]+)\/?$/ },
       { kind: 'reel', re: /^\/(?:[\w.]+\/)?reels?\/([\w-]+)\/?$/ },
       { kind: 'video', re: /^\/(?:[\w.]+\/)?tv\/([\w-]+)\/?$/ },
@@ -59,6 +60,17 @@ export const PLATFORMS = [
       { kind: 'video', re: /^\/embed(?:\/v2)?\/(\d+)\/?$/ },
       { kind: 'video', re: /^\/v\/(\d+)(?:\.html)?\/?$/ }, // old mobile links
       { unsupported: 'live', re: /^\/@[\w.-]+\/live\/?$/ },
+    ],
+  },
+  {
+    id: 'x',
+    name: 'X (Twitter)',
+    domains: ['x.com', 'twitter.com', 't.co'],
+    rules: [
+      { host: 't.co', kind: 'share', short: true, re: /^\/(\w+)\/?$/ },
+      // /{user}/status/{id}, /i/status/{id}, /i/web/status/{id}, optionally ending in /photo/1 or /video/1
+      { kind: 'post', re: /^\/(?:i\/web|i|\w{1,50})\/status(?:es)?\/(\d+)(?:\/(?:photo|video)\/\d)?\/?$/ },
+      { unsupported: 'live', re: /^\/i\/(?:broadcasts|spaces)\// },
     ],
   },
   {

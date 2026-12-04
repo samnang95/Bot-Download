@@ -2,12 +2,14 @@ import { InputFile } from 'grammy';
 
 /**
  * Send downloaded media back to the chat.
- * One item -> sendVideo/sendPhoto; several -> one album (max 10 per album).
+ * One item -> sendVideo/sendPhoto (a GIF -> sendAnimation, so it loops like a GIF);
+ * several -> albums of up to 10 (albums can't hold animations: GIFs go in as videos).
  */
 export async function sendMedia(ctx, items, { caption } = {}) {
   if (items.length === 1) {
     const [item] = items;
     const file = new InputFile(item.path);
+    if (item.type === 'video' && item.animation) return ctx.replyWithAnimation(file, { caption, ...gifMeta(item) });
     return item.type === 'video'
       ? ctx.replyWithVideo(file, { caption, ...videoMeta(item) })
       : ctx.replyWithPhoto(file, { caption });
@@ -28,6 +30,11 @@ export async function sendMedia(ctx, items, { caption } = {}) {
     }));
     await ctx.replyWithMediaGroup(group);
   }
+}
+
+function gifMeta(item) {
+  const { supports_streaming, ...meta } = videoMeta(item);
+  return meta;
 }
 
 /** Dimensions/duration let Telegram show the right aspect ratio (e.g. vertical reels). */

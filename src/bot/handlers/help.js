@@ -7,6 +7,13 @@ export function helpHandler(ctx) {
       `TikTok:\n` +
       `• Videos (including vm.tiktok.com / vt.tiktok.com short links).\n` +
       `• Photo slideshows (the photos).\n\n` +
+      `Instagram:\n` +
+      `• Reels and videos.\n` +
+      `• Photo posts and carousels (up to 20 photos and videos, in order).\n` +
+      `• Stories need a login, so they can't be saved.\n\n` +
+      `X (Twitter):\n` +
+      `• Videos, GIFs and photos (full size), including t.co links.\n` +
+      `• Sensitive (age-restricted) posts and protected accounts need a login.\n\n` +
       `The post's text is added as the caption.\n\n` +
       `What doesn't work:\n` +
       `• Private, friends-only and group posts, and stories (they need a login).\n` +

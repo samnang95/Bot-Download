@@ -1,6 +1,8 @@
 import { PlatformNotReadyError } from '../errors/index.js';
 import { createFacebookProvider } from './facebook.js';
+import { createInstagramProvider } from './instagram.js';
 import { createTikTokProvider } from './tiktok.js';
+import { createXProvider } from './x.js';
 
 /**
  * Provider registry. Only enabled platforms download; others are detected
@@ -10,6 +12,8 @@ export function createProviderRegistry({ config }) {
   const providers = new Map([
     ['facebook', createFacebookProvider({ config })],
     ['tiktok', createTikTokProvider({ config })],
+    ['instagram', createInstagramProvider({ config })],
+    ['x', createXProvider({ config })],
   ]);
 
   return {

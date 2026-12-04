@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDownloadArgs, childEnv, classifyError, formatSelector, parseDescription, parseDuration, parseOutputFiles, runYtDlp, sanitizeForLog } from '../src/engines/ytdlp.js';
+import { buildDownloadArgs, childEnv, classifyError, formatSelector, onlyNoFormatErrors, parseDescription, parseDuration, parseOutputFiles, runYtDlp, sanitizeForLog } from '../src/engines/ytdlp.js';
 import { runProcess } from '../src/engines/process.js';
 import {
   DownloadError,
@@ -93,4 +93,36 @@ test('duration marker is parsed (unknown -> null)', () => {
   assert.equal(parseDuration('x\nTBOT_DUR:55.122\n'), 55.122);
   assert.equal(parseDuration('TBOT_DUR:NA'), null);
   assert.equal(parseDuration(''), null);
+});
+
+test('photo items in a carousel ("no video") are the only tolerated yt-dlp errors', () => {
+  assert.equal(onlyNoFormatErrors('ERROR: [Instagram] a: No video formats found!\nERROR: [Instagram] b: There is no video in this post\n'), true);
+  assert.equal(onlyNoFormatErrors('ERROR: [Instagram] a: No video formats found!\nERROR: [Instagram] b: HTTP Error 429\n'), false);
+  assert.equal(onlyNoFormatErrors('ERROR: [Instagram] c: Requested format is not available\n'), true);
+  assert.equal(onlyNoFormatErrors('ERROR: No suitable extractor found for URL <url>\n'), true); // X link-preview card
+  assert.equal(onlyNoFormatErrors('WARNING: x\n'), false);
+});
+
+// A stand-in for yt-dlp: prints what we tell it and exits with the given code.
+async function fakeYtDlp(stdout, stderr, code) {
+  const { mkdtemp, writeFile, chmod } = await import('node:fs/promises');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'tbot-fake-'));
+  const bin = path.join(dir, 'yt-dlp');
+  await writeFile(bin, `#!/bin/sh\nprintf '%s' '${stdout}'\nprintf '%s' '${stderr}' >&2\nexit ${code}\n`);
+  await chmod(bin, 0o755);
+  return bin;
+}
+
+test('multi-item runs: photo items and one too-large item do not fail the run', async () => {
+  const bin = await fakeYtDlp('TBOT_DUR:5\nTBOT_FILE:/x/a.mp4\nTBOT_DUR:90\n', 'ERROR: [Instagram] p: No video formats found!\nERROR: [Instagram] v: Requested format is not available\n', 1);
+  const r = await runYtDlp([], { binary: bin, maxBytes: 10, allowNoFormats: true });
+  assert.ok(r.tooLarge instanceof MediaTooLargeError);
+  assert.equal(r.tooLarge.duration, 90); // the longest item decides
+  // single-item runs still fail
+  await assert.rejects(runYtDlp([], { binary: bin, maxBytes: 10 }), MediaTooLargeError);
+  // a real error is never hidden
+  const bad = await fakeYtDlp('', 'ERROR: [Instagram] p: No video formats found!\nERROR: [Instagram] v: HTTP Error 429: Too Many Requests\n', 1);
+  await assert.rejects(runYtDlp([], { binary: bad, maxBytes: 10, allowNoFormats: true }), (e) => !(e instanceof MediaTooLargeError));
 });

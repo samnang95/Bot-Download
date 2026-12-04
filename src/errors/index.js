@@ -12,7 +12,7 @@ export class AppError extends Error {
 }
 
 export class UnsupportedUrlError extends AppError {
-  constructor(userMessage = "That link isn't supported. Send a link to a public Facebook or TikTok post.") {
+  constructor(userMessage = "That link isn't supported. Send a link to a public Facebook, TikTok, Instagram or X (Twitter) post.") {
     super('unsupported url', { userMessage });
   }
 }
@@ -20,7 +20,7 @@ export class UnsupportedUrlError extends AppError {
 export class PlatformNotReadyError extends AppError {
   constructor(platformName) {
     super(`platform not enabled: ${platformName}`, {
-      userMessage: `${platformName} support is coming soon. For now I can save public Facebook and TikTok posts.`,
+      userMessage: `${platformName} support is coming soon. For now I can save public Facebook, TikTok, Instagram and X (Twitter) posts.`,
     });
   }
 }

@@ -1,4 +1,4 @@
-import { stat, unlink, writeFile } from 'node:fs/promises';
+import { readdir, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { buildDownloadArgs, parseDescription, parseOutputFiles, runYtDlp } from '../../engines/ytdlp.js';
 import { probeVideo, transcodeToH264, convertToJpeg } from '../../engines/ffmpeg.js';
@@ -16,19 +16,46 @@ const CONCURRENCY = 4;
 /**
  * Download with yt-dlp into dir and prepare every file for Telegram.
  * Returns { items, stdout, description } (items may be empty, e.g. audio-only results).
- * opts: extractors (required), sort, writePages, cwd.
+ * opts: extractors (required), sort, writePages, cwd, maxItems, skipNoFormats.
  */
-export async function downloadWithYtDlp(url, dir, config, { extractors, sort, writePages = false, cwd } = {}) {
-  const { stdout } = await runYtDlp(
-    buildDownloadArgs(url, { outDir: dir, maxBytes: config.maxFileSizeBytes, extractors, sort, writePages }),
-    { binary: config.ytdlpPath, timeoutMs: config.downloadTimeoutMs, maxBytes: config.maxFileSizeBytes, cwd },
+export async function downloadWithYtDlp(url, dir, config, { extractors, sort, writePages = false, cwd, maxItems, skipNoFormats } = {}) {
+  const { stdout, tooLarge } = await runYtDlp(
+    buildDownloadArgs(url, { outDir: dir, maxBytes: config.maxFileSizeBytes, extractors, sort, writePages, maxItems, skipNoFormats }),
+    { binary: config.ytdlpPath, timeoutMs: config.downloadTimeoutMs, maxBytes: config.maxFileSizeBytes, cwd, allowNoFormats: skipNoFormats },
   );
+  let skipped = tooLarge ?? null;
   const items = [];
-  for (const file of parseOutputFiles(stdout, dir)) {
-    const item = await prepareFile(file, dir, config);
-    if (item) items.push(item);
+  for (const file of await outputFiles(stdout, dir)) {
+    try {
+      const item = await prepareFile(file, dir, config);
+      if (item) items.push(item);
+    } catch (err) {
+      // Multi-item post: one file over the limit (some downloads can't be size-checked
+      // up front) is skipped and the others are still sent.
+      if (!(skipNoFormats && err instanceof MediaTooLargeError)) throw err;
+      skipped = err;
+    }
   }
-  return { items, stdout, description: parseDescription(stdout) };
+  // Nothing fit: too large (the caller may try a smaller version).
+  if (skipped && items.length === 0) throw skipped;
+  return { items, stdout, description: parseDescription(stdout), skippedTooLarge: Boolean(skipped) };
+}
+
+/**
+ * Files yt-dlp produced: the paths it printed, plus finished media files in dir (dir is used
+ * by this one run only). The folder listing matters when the output was long and its start was cut.
+ */
+export async function outputFiles(stdout, dir) {
+  const files = parseOutputFiles(stdout, dir);
+  const names = await readdir(dir).catch(() => []);
+  for (const name of names.sort()) {
+    const ext = path.extname(name).toLowerCase();
+    // skip unfinished downloads, per-format parts (name.f123.mp4) and merge temp files (name.temp.mp4)
+    if (!VIDEO_EXT.has(ext) || /\.(?:f[\w-]+|temp)\.\w+$/.test(name)) continue;
+    const full = path.join(dir, name);
+    if (!files.includes(full)) files.push(full);
+  }
+  return files;
 }
 
 /** Make a downloaded file ready for Telegram: H.264 video, known size/dimensions, under the limit. */
@@ -55,7 +82,12 @@ export async function prepareFile(file, dir, config) {
 
   const { size } = await stat(finalPath);
   const item = { type: 'video', path: finalPath, size, width: info.width, height: info.height, duration: info.duration };
-  return checkSize(item, config.maxFileSizeBytes);
+  try {
+    return checkSize(item, config.maxFileSizeBytes);
+  } catch (err) {
+    err.duration = info.duration; // lets the caller pick a bitrate that fits
+    throw err;
+  }
 }
 
 export function checkSize(item, maxBytes) {
@@ -70,7 +102,7 @@ export function checkSize(item, maxBytes) {
  * WebP is converted to JPEG (Telegram photos expect JPEG/PNG).
  * One failed image is skipped (the caller reports "N of M photos"); the job fails only if
  * no image could be downloaded, or when the time budget runs out.
- * Returns [{ type: 'photo', path, size }].
+ * Returns [{ type: 'photo', path, size }] (plus the image's `key`, if it had one).
  */
 export async function downloadImages(images, dir, { isAllowed, get = httpGet, headers = {}, ffmpegPath = 'ffmpeg', prefix = 'photo' }) {
   let lastError = null;
@@ -88,17 +120,18 @@ export async function downloadImages(images, dir, { isAllowed, get = httpGet, he
     if (res.status !== 200 || !ext || res.body.length === 0) return null;
 
     const base = path.join(dir, `${prefix}-${String(i + 1).padStart(2, '0')}`);
+    const done = (item) => (image.key === undefined ? item : { ...item, key: image.key });
     await writeFile(base + ext, res.body);
-    if (ext !== '.webp') return { type: 'photo', path: base + ext, size: res.body.length };
+    if (ext !== '.webp') return done({ type: 'photo', path: base + ext, size: res.body.length });
 
     try {
       await convertToJpeg(base + ext, `${base}.jpg`, { ffmpegPath });
       await unlink(base + ext).catch(() => {});
       const { size } = await stat(`${base}.jpg`);
-      return { type: 'photo', path: `${base}.jpg`, size };
+      return done({ type: 'photo', path: `${base}.jpg`, size });
     } catch {
       // Conversion failed: send the WebP as is (Telegram usually accepts it).
-      return { type: 'photo', path: base + ext, size: res.body.length };
+      return done({ type: 'photo', path: base + ext, size: res.body.length });
     }
   });
   const items = results.filter(Boolean);
@@ -153,6 +186,7 @@ export async function downloadVideoAdaptive(
     } catch (err) {
       if (!(err instanceof MediaTooLargeError)) throw err;
       lastError = err;
+      await rm(attemptDir, { recursive: true, force: true }); // free the disk before the next try
       if (cap === null && err.duration > 0) {
         cap = bitrateCap(err.duration, config.maxFileSizeBytes);
         i--; // retry this height at the capped bitrate before going lower

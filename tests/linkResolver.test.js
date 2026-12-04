@@ -48,7 +48,7 @@ test('login redirect -> private; no redirect -> not found', async () => {
     resolveShortLink(share, { request: fakeRequest({ [share.url]: { status: 302, location: '/login/?next=x' } }) }),
     PrivateContentError,
   );
-  await assert.rejects(resolveShortLink(share, { request: fakeRequest({}) }), NoMediaError);
+  await assert.rejects(resolveShortLink(share, { request: fakeRequest({}), refresh: async () => null }), NoMediaError);
 });
 
 test('redirect loop stops', async () => {
