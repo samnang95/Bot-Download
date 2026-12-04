@@ -3,7 +3,8 @@
 A Telegram bot that saves media from **public** Facebook posts. Send it a link and it replies with the video or photos.
 
 - Public videos and reels, including `fb.watch` and share links. Videos are converted to H.264 MP4 so every Telegram app can play them.
-- Public photo posts, up to 10 photos per post.
+- Public photo posts (up to 30 full-size photos), posts with both photos and videos, and public albums (`/media/set/?set=…`).
+- The post's text is added as the caption.
 - Instagram, TikTok and LinkedIn links are recognized, and the bot replies that support is coming soon.
 
 Only content that a logged-out visitor can see is supported. The bot never asks for or uses Facebook logins or cookies. Only save content you have the right to use.
@@ -40,7 +41,8 @@ Telegram message
   → services/mediaService  rate limit, queue, temp dir, status message
   → providers/facebook.js  follow share links (services/linkResolver.js), then:
        reel/video → yt-dlp (engines/ytdlp.js) → convert to H.264 if needed (engines/ffmpeg.js)
-       post       → video first, otherwise photos (providers/facebookPhotos.js)
+       post       → videos + photos (providers/facebookPhotos.js)
+       album      → all photos of the set
   → services/sender.js     sendVideo / sendPhoto / album
   → temp files deleted
 ```

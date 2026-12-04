@@ -8,7 +8,7 @@ const REASON_MESSAGES = {
   invalid_url: "That doesn't look like a valid web link.",
   unsupported_platform: "That site isn't supported. For now I can save public Facebook videos, reels and photos.",
   unsupported_content: (name) =>
-    `I recognized a ${name} link, but not this kind of page. Send a link to a single post, reel or video.`,
+    `I recognized a ${name} link, but not this kind of page. Send a link to a single post, photo, album, reel or video.`,
   login_required: (name) => `${name} stories and other login-only content can't be saved. Only public posts work.`,
 };
 

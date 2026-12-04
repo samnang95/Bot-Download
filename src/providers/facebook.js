@@ -1,15 +1,15 @@
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
-import { buildDownloadArgs, parseOutputFiles, runYtDlp } from '../engines/ytdlp.js';
+import { buildDownloadArgs, parseDescription, parseOutputFiles, runYtDlp } from '../engines/ytdlp.js';
 import { probeVideo, transcodeToH264 } from '../engines/ffmpeg.js';
 import { MediaTooLargeError, NoMediaError } from '../errors/index.js';
 import { resolveShortLink as defaultResolve } from '../services/linkResolver.js';
-import { fetchFacebookPhotos as defaultFetchPhotos } from './facebookPhotos.js';
+import { fetchFacebookAlbum, fetchFacebookPhotos } from './facebookPhotos.js';
 
 const VIDEO_EXT = new Set(['.mp4', '.mov', '.m4v', '.webm', '.mkv']);
 const PHOTO_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 const EXTRACTORS = ['facebook', 'facebook:reel'];
-// Kinds that can only be video; everything else (posts, shares) may be a photo post.
+// Kinds that can only be video; posts and shares may hold photos, videos or both.
 const VIDEO_ONLY = new Set(['reel', 'video']);
 
 export const NO_MEDIA_MESSAGE =
@@ -26,15 +26,18 @@ export function canonicalFacebookUrl(url) {
 }
 
 /**
- * Facebook provider.
- * - Videos and reels: yt-dlp.
- * - Posts: try video first; if there is none, take the post's public photos.
- * - Photo links: photos directly.
+ * Facebook provider. Everything a logged-out visitor can see:
+ * - videos and reels: yt-dlp
+ * - photo links: that photo, full size
+ * - albums: the album's photos
+ * - posts: their videos AND photos (mixed posts get both)
+ * Results carry optional .text (post text for the caption) and .note ("10 of 15 photos").
  */
 export function createFacebookProvider({
   config,
   resolveShortLink = defaultResolve,
-  fetchPhotos = (url, dir) => defaultFetchPhotos(url, dir, { budgetMs: config.downloadTimeoutMs }),
+  fetchPhotos = (url, dir, opts) => fetchFacebookPhotos(url, dir, { budgetMs: config.downloadTimeoutMs, ...opts }),
+  fetchAlbum = (url, dir) => fetchFacebookAlbum(url, dir, { budgetMs: config.downloadTimeoutMs }),
   downloadVideo = (url, dir) => downloadVideoWithYtDlp(url, dir, config),
 }) {
   return {
@@ -51,18 +54,40 @@ export function createFacebookProvider({
 
       try {
         if (resolved.kind === 'photo') return await fetchPhotos(url, dir);
-        try {
-          return await downloadVideo(url, dir);
-        } catch (err) {
-          if (!(err instanceof NoMediaError)) throw err;
-          return await fetchPhotos(url, dir); // no video in this post: use its photos
-        }
+        if (resolved.kind === 'album') return await fetchAlbum(url, dir);
+        return await fetchPost(url, dir);
       } catch (err) {
         if (err instanceof NoMediaError) throw new NoMediaError(NO_MEDIA_MESSAGE);
         throw err;
       }
     },
   };
+
+  /** A post may contain videos, photos or both. */
+  async function fetchPost(url, dir) {
+    let videos = null;
+    try {
+      videos = await downloadVideo(url, dir);
+    } catch (err) {
+      if (!(err instanceof NoMediaError)) throw err;
+    }
+
+    let photos = null;
+    try {
+      // With a video present, only take objects typed as Photo (never the video's thumbnail).
+      photos = await fetchPhotos(url, dir, { typedOnly: Boolean(videos) });
+    } catch (err) {
+      if (!videos) throw err; // nothing else to send
+      // The video is enough; the photo part is optional.
+    }
+
+    if (!videos) return photos;
+    if (!photos) return videos;
+    const items = [...videos, ...photos];
+    items.text = photos.text ?? videos.text;
+    items.note = photos.note;
+    return items;
+  }
 }
 
 async function downloadVideoWithYtDlp(url, dir, config) {
@@ -77,6 +102,8 @@ async function downloadVideoWithYtDlp(url, dir, config) {
     if (item) items.push(item);
   }
   if (items.length === 0) throw new NoMediaError();
+  const text = parseDescription(stdout);
+  if (text) items.text = text;
   return items;
 }
 

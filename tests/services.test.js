@@ -71,3 +71,16 @@ test('registry: facebook enabled, others coming soon', () => {
   assert.equal(reg.get({ platform: 'facebook' }).id, 'facebook');
   assert.throws(() => reg.get({ platform: 'tiktok', platformName: 'TikTok' }), PlatformNotReadyError);
 });
+
+test('sender: 11 items -> one album of 10 + one single photo (albums need 2-10 items)', async () => {
+  const { sendMedia } = await import('../src/services/sender.js');
+  const calls = [];
+  const ctx = {
+    replyWithMediaGroup: async (g) => calls.push(['group', g.length, g[0].caption]),
+    replyWithPhoto: async (_f, o) => calls.push(['photo', 1, o.caption]),
+    replyWithVideo: async (_f, o) => calls.push(['video', 1, o.caption]),
+  };
+  const items = Array.from({ length: 11 }, (_, i) => ({ type: 'photo', path: `/x/${i}.jpg` }));
+  await sendMedia(ctx, items, { caption: 'cap' });
+  assert.deepEqual(calls, [['group', 10, 'cap'], ['photo', 1, undefined]]);
+});

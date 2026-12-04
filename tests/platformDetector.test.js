@@ -29,6 +29,7 @@ const ok = [
   ['https://www.facebook.com/NASA/photos/a.10150325087426772/10161927383771772/?type=3', 'facebook', 'photo', '10161927383771772', false],
   ['https://www.facebook.com/NASA/photos/pcb.10161927383771772/10161927383771772/', 'facebook', 'photo', '10161927383771772', false],
   ['https://www.facebook.com/watch/live/?v=1234567890', 'facebook', 'video', '1234567890', false],
+  ['https://www.facebook.com/media/set/?set=a.10150325087426772&type=3', 'facebook', 'album', 'a.10150325087426772', false],
   ['https://www.facebook.com/permalink.php?story_fbid=111&id=222', 'facebook', 'post', '111', false],
 
   ['https://www.tiktok.com/@some.user/video/7234567890123456789', 'tiktok', 'video', '7234567890123456789', false],

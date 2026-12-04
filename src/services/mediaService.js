@@ -20,8 +20,7 @@ export function createMediaService({ config, logger, providers, queue, rateLimit
       await withTempDir(config.tempDir, async (dir) => {
         const items = await provider.fetch(detection, dir);
         await ctx.replyWithChatAction(items[0].type === 'video' ? 'upload_video' : 'upload_photo').catch(() => {});
-        const caption = `Saved from ${provider.name}${items.note ? ` (${items.note})` : ''}`;
-        await sendMedia(ctx, items, { caption });
+        await sendMedia(ctx, items, { caption: buildCaption(provider.name, items) });
         logger.info(
           { userId: ctx.from?.id, platform: provider.id, kind: detection.kind, items: items.length, ms: Date.now() - started },
           'media sent',
@@ -70,6 +69,23 @@ export function createMediaService({ config, logger, providers, queue, rateLimit
         .finally(() => inFlight.delete(userId));
     },
   };
+}
+
+const CAPTION_LIMIT = 1024; // Telegram's caption limit
+
+/** Post text (shortened if needed) + where it came from, within Telegram's caption limit. */
+export function buildCaption(source, { text, note } = {}) {
+  const footer = `Saved from ${source}${note ? ` (${note})` : ''}`;
+  if (!text) return footer;
+  const room = CAPTION_LIMIT - footer.length - 2; // Telegram counts UTF-16 units, like String.length
+  if (text.length <= room) return `${text}\n\n${footer}`;
+  let body = '';
+  for (const ch of text) {
+    // Whole code points only, so emoji are never cut in half.
+    if (body.length + ch.length > room - 1) break;
+    body += ch;
+  }
+  return `${body.trimEnd()}…\n\n${footer}`;
 }
 
 function logLinkError(logger, ctx, detection, err) {

@@ -13,6 +13,7 @@ import {
 export { childEnv } from './process.js';
 
 const FILE_MARKER = 'TBOT_FILE:';
+const DESC_MARKER = 'TBOT_DESC:';
 
 /**
  * Build yt-dlp arguments for downloading one URL into outDir.
@@ -40,12 +41,25 @@ export function buildDownloadArgs(url, { outDir, maxBytes, extractors, maxItems 
     '--max-filesize', String(maxBytes),
     '-o', path.join(outDir, '%(id).80s.%(ext)s'),
     '--print', `after_move:${FILE_MARKER}%(filepath)s`,
+    '--print', `after_move:${DESC_MARKER}%(description)j`, // JSON string: stays on one line
     '--',
     url,
   ];
 }
 
 /** Final file paths printed by yt-dlp, restricted to files inside outDir. */
+/** The video's description (post text) printed by yt-dlp, or null. */
+export function parseDescription(stdout) {
+  const line = stdout.split('\n').find((l) => l.startsWith(DESC_MARKER));
+  if (!line) return null;
+  try {
+    const value = JSON.parse(line.slice(DESC_MARKER.length));
+    return typeof value === 'string' && value.trim() ? value.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 export function parseOutputFiles(stdout, outDir) {
   const root = path.resolve(outDir) + path.sep;
   return stdout

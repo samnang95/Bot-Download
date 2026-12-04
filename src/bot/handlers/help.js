@@ -6,7 +6,9 @@ export function helpHandler(ctx) {
       `3. I'll reply with the video or photo(s).\n\n` +
       `What works:\n` +
       `• Public videos and reels (including fb.watch and share links).\n` +
-      `• Public photo posts, up to 10 photos per post.\n\n` +
+      `• Public photo posts (up to 30 photos) and posts with both photos and videos.\n` +
+      `• Public photo albums (facebook.com/media/set/?set=…).\n` +
+      `• The post's text is added as the caption.\n\n` +
       `What doesn't work:\n` +
       `• Private, friends-only and group posts, and stories (they need a login).\n` +
       `• Text-only posts.\n` +

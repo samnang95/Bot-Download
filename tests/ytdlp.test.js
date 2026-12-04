@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDownloadArgs, childEnv, classifyError, parseOutputFiles, runYtDlp, sanitizeForLog } from '../src/engines/ytdlp.js';
+import { buildDownloadArgs, childEnv, classifyError, parseDescription, parseOutputFiles, runYtDlp, sanitizeForLog } from '../src/engines/ytdlp.js';
 import { runProcess } from '../src/engines/process.js';
 import {
   DownloadError,
@@ -72,4 +72,11 @@ test('timeout also kills grandchildren (e.g. ffmpeg started by yt-dlp) and does 
   // The shell starts a background "sleep 30" grandchild that inherits stdout.
   await assert.rejects(runProcess('sh', ['-c', 'sleep 30 & sleep 30'], { timeoutMs: 300 }), { timedOut: true });
   assert.ok(Date.now() - started < 3000, `took ${Date.now() - started}ms`);
+});
+
+test('parseDescription reads the JSON-encoded description line', () => {
+  assert.equal(parseDescription('TBOT_FILE:/x\nTBOT_DESC:"Line 1\\nLine 2 \\ud83d\\ude00"\n'), 'Line 1\nLine 2 😀');
+  assert.equal(parseDescription('TBOT_DESC:null'), null);
+  assert.equal(parseDescription('TBOT_DESC:NA'), null);
+  assert.equal(parseDescription('nothing'), null);
 });

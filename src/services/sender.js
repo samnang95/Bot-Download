@@ -14,7 +14,13 @@ export async function sendMedia(ctx, items, { caption } = {}) {
   }
 
   for (let i = 0; i < items.length; i += 10) {
-    const group = items.slice(i, i + 10).map((item, idx) => ({
+    const chunk = items.slice(i, i + 10);
+    // Telegram albums need 2-10 items: send a leftover single item on its own.
+    if (chunk.length === 1) {
+      await sendMedia(ctx, chunk, { caption: i === 0 ? caption : undefined });
+      continue;
+    }
+    const group = chunk.map((item, idx) => ({
       type: item.type,
       media: new InputFile(item.path),
       ...(i === 0 && idx === 0 && caption ? { caption } : {}),

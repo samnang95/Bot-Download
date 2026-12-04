@@ -35,6 +35,8 @@ export const PLATFORMS = [
       { kind: 'post', re: /^\/[\w.-]+\/posts\/([\w:-]+)\/?$/ },
       { kind: 'post', re: /^\/groups\/[\w.-]+\/(?:posts|permalink)\/(\d+)\/?$/ },
       { kind: 'photo', re: /^\/photo(?:\.php)?\/?$/, param: 'fbid' },
+      // Public photo album: /media/set/?set=a.123...
+      { kind: 'album', re: /^\/media\/set\/?$/, param: 'set' },
       // /{page}/photos/a.{album}/{photoId}/ (also pcb./pb. prefixes)
       { kind: 'photo', re: /^\/[\w.-]+\/photos\/(?:[\w.-]+\/)?(\d+)\/?$/ },
       { kind: 'post', re: /^\/permalink\.php$/, param: 'story_fbid' },

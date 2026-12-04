@@ -53,3 +53,13 @@ test('message without links gets usage hint', async () => {
   await s.handler(s.ctx('hello'));
   assert.match(s.replies[0], /public Facebook video, reel or photo/);
 });
+
+test('caption: post text + source, within Telegram limit, emoji never split', async () => {
+  const { buildCaption } = await import('../src/services/mediaService.js');
+  assert.equal(buildCaption('Facebook'), 'Saved from Facebook');
+  assert.equal(buildCaption('Facebook', { text: 'Hi', note: '10 of 15 photos' }), 'Hi\n\nSaved from Facebook (10 of 15 photos)');
+  const long = buildCaption('Facebook', { text: '😀'.repeat(2000) });
+  assert.ok(long.length <= 1024, String(long.length));
+  assert.ok(long.endsWith('…\n\nSaved from Facebook'));
+  assert.ok(!/[\ud800-\udbff](?![\udc00-\udfff])/.test(long), 'no lone surrogate');
+});

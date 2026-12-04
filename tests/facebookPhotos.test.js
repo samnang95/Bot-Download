@@ -6,14 +6,18 @@ import path from 'node:path';
 import {
   downloadPhotos,
   extractPhotoUrls,
+  decodeEntities,
   extractSetPhotoIds,
+  fetchFacebookAlbum,
   fetchFacebookPhotos,
   fetchPostPage,
   isAllowedImageUrl,
   MAX_PHOTOS,
+  mapLimit,
   photoKeyOf,
   planPhotos,
   readPostInfo,
+  readPostText,
 } from '../src/providers/facebookPhotos.js';
 import { createFacebookProvider, NO_MEDIA_MESSAGE } from '../src/providers/facebook.js';
 import { detectPlatform } from '../src/services/platformDetector.js';
@@ -84,11 +88,60 @@ test('planPhotos: adds the rest of the set and upgrades small photos via their p
   assert.ok(!requested.some((u) => u.includes('fbid=1') || u.includes('fbid=2')), 'full-size photos are not re-fetched');
 });
 
-test('planPhotos: caps at one Telegram album', async () => {
-  const html = Array.from({ length: 15 }, (_, i) => viewer(String(i + 1))).join(',');
+test('planPhotos: caps at MAX_PHOTOS', async () => {
+  const html = Array.from({ length: 40 }, (_, i) => viewer(String(i + 1))).join(',');
   const { photos, total } = await planPhotos(html, { get: async () => assert.fail('no requests') });
   assert.equal(photos.length, MAX_PHOTOS);
-  assert.equal(total, 15);
+  assert.equal(total, 40);
+});
+
+test('planPhotos typedOnly: ignores images not typed as Photo (e.g. video thumbnails)', async () => {
+  const thumb = `"image":{"height":2048,"width":2048,"uri":"${esc(POST('5_55_5'))}"}`;
+  const html = [viewer('1'), thumb].join(',');
+  assert.equal((await planPhotos(html, {})).photos.length, 2);
+  assert.deepEqual((await planPhotos(html, {}, { typedOnly: true })).photos.map((p) => p.fbid), ['1']);
+});
+
+test('single photo is upgraded via photo.php using the fbid after "__isNode":"Photo"', async () => {
+  const post = `"media":{"__typename":"Photo","image":{"uri":"${esc(POST('9_1_9', 'p526x296'))}"},"url":"x","__isNode":"Photo","id":"42"}`;
+  const get = async (u) => (u === 'https://www.facebook.com/photo.php?fbid=42' ? page(viewer('42', 2048)) : assert.fail(u));
+  const { photos } = await planPhotos(post, { get });
+  assert.deepEqual(photos.map((p) => [p.fbid, p.width]), [['42', 2048]]);
+});
+
+test('retries once when Facebook serves a lighter page', async () => {
+  const light = `<meta property="og:image" content="${POST('9_1_9', 's600')}" />`;
+  const full = [viewer('1'), viewer('2')].join(',');
+  let calls = 0;
+  const get = async (u, opts) => {
+    if (u.includes('fbcdn')) return { status: 200, contentType: 'image/jpeg', body: Buffer.from('jpg') };
+    calls++;
+    return page(calls === 1 ? light : full);
+  };
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'tbot-test-'));
+  const items = await fetchFacebookPhotos('https://www.facebook.com/a/posts/1', dir, { get });
+  assert.equal(items.length, 2);
+  assert.equal(calls, 2);
+});
+
+test('album: all photos of the set, with the album title as text', async () => {
+  const album = ['<meta property="og:title" content="Trip &amp; friends" />', 'photo\\/?fbid=1', 'photo\\/?fbid=2', small('1'), small('2')].join(',');
+  const get = async (u) => {
+    if (u.includes('fbcdn')) return { status: 200, contentType: 'image/jpeg', body: Buffer.from('jpg') };
+    if (u.includes('media/set')) return page(album);
+    const id = u.match(/fbid=(\d+)/)[1];
+    return page(viewer(id, 2048));
+  };
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'tbot-test-'));
+  const items = await fetchFacebookAlbum('https://www.facebook.com/media/set/?set=a.1&type=3', dir, { get });
+  assert.equal(items.length, 2);
+  assert.equal(items.text, 'Trip & friends');
+});
+
+test('post text comes from og:description, entities decoded', () => {
+  assert.equal(readPostText('<meta property="og:description" content="Hi &amp; &#x1f44b; &quot;x&quot;" />'), 'Hi & 👋 "x"');
+  assert.equal(readPostText('nothing'), null);
+  assert.equal(decodeEntities('&#xd83d;&bogus; &#9999999;'), '\ud83d&bogus; &#9999999;');
 });
 
 test('whole photo job has one time budget', async () => {
@@ -159,6 +212,7 @@ test('downloadPhotos writes only real images from allowed hosts', async () => {
   assert.deepEqual(await readdir(dir), ['photo-01.jpg']);
 });
 
+let lastPhotoOpts;
 function provider({ video, photos }) {
   const calls = [];
   const p = createFacebookProvider({
@@ -168,9 +222,14 @@ function provider({ video, photos }) {
       calls.push('video');
       return video(url);
     },
-    fetchPhotos: async (url) => {
+    fetchPhotos: async (url, _dir, opts) => {
       calls.push('photos');
+      lastPhotoOpts = opts;
       return photos(url);
+    },
+    fetchAlbum: async () => {
+      calls.push('album');
+      return PHOTOS;
     },
   });
   return { p, calls };
@@ -185,10 +244,16 @@ test('reels and videos never fall back to photos', async () => {
   assert.deepEqual(calls, ['video']);
 });
 
-test('posts: video first, then photos when there is no video', async () => {
-  const withVideo = provider({ video: () => VIDEO, photos: () => PHOTOS });
-  assert.equal(await withVideo.p.fetch(detectPlatform('https://www.facebook.com/a/posts/pfbid0x'), '/x'), VIDEO);
-  assert.deepEqual(withVideo.calls, ['video']);
+test('posts: video and photos are combined; photos alone when there is no video', async () => {
+  const mixed = provider({ video: () => Object.assign([...VIDEO], { text: 'from video' }), photos: () => Object.assign([...PHOTOS], { text: 'from page', note: '1 of 2 photos' }) });
+  const items = await mixed.p.fetch(detectPlatform('https://www.facebook.com/a/posts/pfbid0x'), '/x');
+  assert.deepEqual(items.map((i) => i.type), ['video', 'photo']);
+  assert.equal(items.text, 'from page');
+  assert.equal(items.note, '1 of 2 photos');
+  assert.deepEqual(mixed.calls, ['video', 'photos']);
+
+  const videoOnly = provider({ video: () => VIDEO, photos: () => { throw new NoMediaError(); } });
+  assert.deepEqual(await videoOnly.p.fetch(detectPlatform('https://www.facebook.com/a/posts/pfbid0x'), '/x'), VIDEO);
 
   const photoPost = provider({ video: () => { throw new NoMediaError(); }, photos: () => PHOTOS });
   assert.equal(await photoPost.p.fetch(detectPlatform('https://www.facebook.com/a/posts/pfbid0x'), '/x'), PHOTOS);
@@ -204,8 +269,30 @@ test('photo links go straight to photos; empty posts get the combined message', 
   await assert.rejects(empty.p.fetch(detectPlatform('https://www.facebook.com/a/posts/1'), '/x'), (err) => err.userMessage === NO_MEDIA_MESSAGE);
 });
 
+test('with a video present, photos are fetched typed-only; albums use the album fetcher', async () => {
+  const { p, calls } = provider({ video: () => VIDEO, photos: () => PHOTOS });
+  await p.fetch(detectPlatform('https://www.facebook.com/a/posts/1'), '/x');
+  assert.deepEqual(lastPhotoOpts, { typedOnly: true });
+  calls.length = 0;
+  await p.fetch(detectPlatform('https://www.facebook.com/media/set/?set=a.123&type=3'), '/x');
+  assert.deepEqual(calls, ['album']);
+});
+
 test('other video errors (e.g. private) do not trigger the photo fallback', async () => {
   const { p, calls } = provider({ video: () => { throw new PrivateContentError(); }, photos: () => PHOTOS });
   await assert.rejects(p.fetch(detectPlatform('https://www.facebook.com/a/posts/1'), '/x'), PrivateContentError);
   assert.deepEqual(calls, ['video']);
+});
+
+test('mapLimit keeps order and limits concurrency', async () => {
+  let active = 0;
+  let peak = 0;
+  const out = await mapLimit([30, 10, 20, 5, 15], 2, async (ms, i) => {
+    peak = Math.max(peak, ++active);
+    await new Promise((r) => setTimeout(r, ms));
+    active--;
+    return i;
+  });
+  assert.deepEqual(out, [0, 1, 2, 3, 4]);
+  assert.equal(peak, 2);
 });
