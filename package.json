@@ -15,6 +15,7 @@
   },
   "license": "UNLICENSED",
   "dependencies": {
+    "@grammyjs/auto-retry": "^2.0.2",
     "grammy": "^1.48.0",
     "pino": "^10.4.0",
     "zod": "^4.6.7"

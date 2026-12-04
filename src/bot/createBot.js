@@ -1,4 +1,5 @@
 import { Bot } from 'grammy';
+import { autoRetry } from '@grammyjs/auto-retry';
 import { startHandler } from './handlers/start.js';
 import { helpHandler } from './handlers/help.js';
 import { createUrlHandler } from './handlers/url.js';
@@ -13,6 +14,9 @@ export const COMMANDS = [
 /** Build the bot with all middleware and handlers. Does not start it. */
 export function createBot({ config, logger, mediaService, providers }) {
   const bot = new Bot(config.botToken);
+
+  // On Telegram "429 Too Many Requests" (e.g. several albums in a row), wait retry_after and retry.
+  bot.api.config.use(autoRetry({ maxRetryAttempts: 3, maxDelaySeconds: 60 }));
 
   // Only handle private chats for now: simpler and avoids group spam.
   const pm = bot.chatType('private');

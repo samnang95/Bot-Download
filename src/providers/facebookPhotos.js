@@ -190,10 +190,17 @@ const CONCURRENCY = 4; // parallel requests to Facebook per job: fast, but polit
 export async function mapLimit(items, limit, fn) {
   const results = new Array(items.length);
   let next = 0;
+  let failed = false;
   const worker = async () => {
-    while (next < items.length) {
+    // After one failure, stop starting new items (the job is failing anyway).
+    while (!failed && next < items.length) {
       const i = next++;
-      results[i] = await fn(items[i], i);
+      try {
+        results[i] = await fn(items[i], i);
+      } catch (err) {
+        failed = true;
+        throw err;
+      }
     }
   };
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
@@ -237,11 +244,15 @@ export async function planPhotos(postHtml, deps = {}, { typedOnly = false } = {}
   return { photos: await finalizeSlots(slots, deps), total: Math.max(total, slots.length) };
 }
 
-/** Facebook sometimes serves logged-out visitors a lighter page. True if this one looks incomplete. */
+/**
+ * Facebook sometimes serves logged-out visitors a lighter page: fewer photos, or only the
+ * og:image preview without any photo data (so no photo has an fbid).
+ * Small photos that DO have an fbid were already upgraded via their photo pages; a retry
+ * can't make them bigger, so they don't count.
+ */
 function looksIncomplete({ photos, total }) {
-  if (photos.length === 0) return true;
-  if (photos.length < Math.min(total, MAX_PHOTOS)) return true;
-  return photos.some((p) => longSide(p) < FULL_SIZE_MIN);
+  if (photos.length === 0 || photos.length < Math.min(total, MAX_PHOTOS)) return true;
+  return photos.every((p) => !p.fbid);
 }
 
 /** Download photos into dir. Returns [{ type: 'photo', path, size }]. */
@@ -281,10 +292,18 @@ async function downloadPlan(plan, text, dir, deps) {
  */
 export async function fetchFacebookPhotos(postUrl, dir, { budgetMs = 120_000, get = httpGet, typedOnly = false, ...rest } = {}) {
   const deps = { ...rest, get: withBudget(get, budgetMs) };
-  let html = await fetchPostPage(postUrl, deps);
+  let html;
+  try {
+    html = await fetchPostPage(postUrl, deps);
+  } catch (err) {
+    // Facebook randomly shows logged-out visitors a login wall even for public posts.
+    if (!(err instanceof PrivateContentError)) throw err;
+    html = await fetchPostPage(postUrl, deps);
+  }
   let plan = await planPhotos(html, deps, { typedOnly });
 
-  if (looksIncomplete(plan)) {
+  // With a video already found (typedOnly), photos are optional: don't spend a retry on them.
+  if (!typedOnly && looksIncomplete(plan)) {
     // One retry: a second request often gets the full page.
     try {
       const html2 = await fetchPostPage(postUrl, deps);

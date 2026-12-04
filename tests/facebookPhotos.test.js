@@ -296,3 +296,43 @@ test('mapLimit keeps order and limits concurrency', async () => {
   assert.deepEqual(out, [0, 1, 2, 3, 4]);
   assert.equal(peak, 2);
 });
+
+test('mapLimit stops starting new items after a failure', async () => {
+  const started = [];
+  await assert.rejects(
+    mapLimit([0, 1, 2, 3, 4, 5, 6, 7], 2, async (x) => {
+      started.push(x);
+      await new Promise((r) => setTimeout(r, 5));
+      if (x === 0) throw new Error('boom');
+    }),
+    /boom/,
+  );
+  await new Promise((r) => setTimeout(r, 30));
+  assert.ok(started.length <= 3, `started ${started}`);
+});
+
+test('no retry for posts whose photos are just small', async () => {
+  const smallOnly = `"image":{"height":960,"width":720,"uri":"${esc(POST('9_1_9'))}"},"__isMedia":"Photo","id":"1"`;
+  let pages = 0;
+  const get = async (u) => {
+    if (u.includes('fbcdn')) return { status: 200, contentType: 'image/jpeg', body: Buffer.from('jpg') };
+    pages++;
+    return page(smallOnly); // post page and photo.php both only have the small version
+  };
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'tbot-test-'));
+  const items = await fetchFacebookPhotos('https://www.facebook.com/a/posts/1', dir, { get });
+  assert.equal(items.length, 1);
+  assert.equal(pages, 2, 'post page + one photo.php upgrade attempt, no retry');
+});
+
+test('a random login wall on the first load is retried once', async () => {
+  let pages = 0;
+  const get = async (u) => {
+    if (u.includes('fbcdn')) return { status: 200, contentType: 'image/jpeg', body: Buffer.from('jpg') };
+    pages++;
+    return page(pages === 1 ? '<form id="login_form">' : viewer('1'));
+  };
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'tbot-test-'));
+  assert.equal((await fetchFacebookPhotos('https://www.facebook.com/a/posts/1', dir, { get })).length, 1);
+  assert.equal(pages, 2);
+});
