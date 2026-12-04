@@ -1,0 +1,119 @@
+import { hostMatches, normalizeUrl } from '../utils/url.js';
+
+/**
+ * Platform rules. Each platform lists its domains and the URL shapes we accept.
+ * A rule's `kind` describes the content; `short: true` means the link must be
+ * resolved (redirect-followed) later to find the real post.
+ * Rules that set `unsupported` are recognized but rejected with a reason.
+ */
+export const PLATFORMS = [
+  {
+    id: 'instagram',
+    name: 'Instagram',
+    domains: ['instagram.com', 'instagr.am'],
+    // Order matters: first match wins. Specific prefixes (share, stories) go
+    // before the optional-username rules, which would otherwise treat "share" as a username.
+    rules: [
+      { kind: 'share', short: true, re: /^\/share\/(?:p\/|reel\/)?([\w-]+)\/?$/ },
+      { unsupported: 'login_required', re: /^\/stories\// },
+      { kind: 'post', re: /^\/(?:[\w.]+\/)?p\/([\w-]+)\/?$/ },
+      { kind: 'reel', re: /^\/(?:[\w.]+\/)?reels?\/([\w-]+)\/?$/ },
+      { kind: 'video', re: /^\/(?:[\w.]+\/)?tv\/([\w-]+)\/?$/ },
+    ],
+  },
+  {
+    id: 'facebook',
+    name: 'Facebook',
+    domains: ['facebook.com', 'fb.com', 'fb.watch'],
+    rules: [
+      { host: 'fb.watch', kind: 'video', short: true, re: /^\/([\w-]+)\/?$/ },
+      { kind: 'share', short: true, re: /^\/share\/(?:[prv]\/)?([\w-]+)\/?$/ },
+      { kind: 'reel', re: /^\/reel\/(\d+)\/?$/ },
+      { kind: 'video', re: /^\/watch(?:\/live)?\/?$/, param: 'v' },
+      { kind: 'video', re: /^\/[\w.-]+\/videos\/(?:[\w.-]+\/)?(\d+)\/?$/ },
+      // Post IDs: pfbid…, numeric, or "postId:storyId" from share redirects.
+      { kind: 'post', re: /^\/[\w.-]+\/posts\/([\w:-]+)\/?$/ },
+      { kind: 'post', re: /^\/groups\/[\w.-]+\/(?:posts|permalink)\/(\d+)\/?$/ },
+      { kind: 'photo', re: /^\/photo(?:\.php)?\/?$/, param: 'fbid' },
+      // /{page}/photos/a.{album}/{photoId}/ (also pcb./pb. prefixes)
+      { kind: 'photo', re: /^\/[\w.-]+\/photos\/(?:[\w.-]+\/)?(\d+)\/?$/ },
+      { kind: 'post', re: /^\/permalink\.php$/, param: 'story_fbid' },
+      { kind: 'post', re: /^\/story\.php$/, param: 'story_fbid' },
+      { unsupported: 'login_required', re: /^\/stories\// },
+    ],
+  },
+  {
+    id: 'tiktok',
+    name: 'TikTok',
+    domains: ['tiktok.com'],
+    rules: [
+      { host: 'vm.tiktok.com', kind: 'share', short: true, re: /^\/([\w-]+)\/?$/ },
+      { host: 'vt.tiktok.com', kind: 'share', short: true, re: /^\/([\w-]+)\/?$/ },
+      { kind: 'share', short: true, re: /^\/t\/([\w-]+)\/?$/ },
+      { kind: 'video', re: /^\/@[\w.-]+\/video\/(\d+)\/?$/ },
+      { kind: 'photo', re: /^\/@[\w.-]+\/photo\/(\d+)\/?$/ },
+      { kind: 'video', re: /^\/embed(?:\/v2)?\/(\d+)\/?$/ },
+    ],
+  },
+  {
+    id: 'linkedin',
+    name: 'LinkedIn',
+    domains: ['linkedin.com', 'lnkd.in'],
+    rules: [
+      { host: 'lnkd.in', kind: 'share', short: true, re: /^\/([\w-]+)\/?$/ },
+      // Slug contains the post's first words (percent-encoded for non-ASCII); anchor on the stable numeric id.
+      { kind: 'post', re: /^\/posts\/[^/]*?(?:activity|ugcPost|share)-(\d+)[^/]*\/?$/ },
+      { kind: 'post', re: /^\/(?:embed\/)?feed\/update\/(urn:li:(?:activity|share|ugcPost):\d+)\/?$/ },
+      { kind: 'video', re: /^\/events\/[\w-]+\/?$/, unsupported: 'unsupported_content' },
+    ],
+  },
+];
+
+/** Hosts we treat as the canonical form of the platform's own domain. */
+const STRIP_SUBDOMAINS = /^(?:www|m|mobile|web|mbasic|touch|business)\./;
+
+/**
+ * Detect the platform and content type of a URL.
+ *
+ * Returns one of:
+ *   { ok: true,  platform, platformName, kind, id, short, url }      // url is a normalized string
+ *   { ok: false, reason: 'invalid_url' | 'unsupported_platform' | 'unsupported_content' | 'login_required', platform? }
+ */
+export function detectPlatform(input) {
+  const url = normalizeUrl(input);
+  if (!url) return { ok: false, reason: 'invalid_url' };
+
+  const platform = PLATFORMS.find((p) => p.domains.some((d) => hostMatches(url.hostname, d)));
+  if (!platform) return { ok: false, reason: 'unsupported_platform' };
+
+  // m.facebook.com -> facebook.com etc. (keeps meaningful hosts like vm.tiktok.com)
+  const host = url.hostname.replace(STRIP_SUBDOMAINS, '');
+  // Match against the raw (percent-encoded) path so non-ASCII slugs stay matchable;
+  // only decode %3A so LinkedIn URNs like urn%3Ali%3Aactivity%3A123 match.
+  const path = url.pathname.replace(/%3A/gi, ':');
+
+  for (const rule of platform.rules) {
+    if (rule.host && rule.host !== host) continue;
+    const m = rule.re.exec(path);
+    if (!m) continue;
+
+    if (rule.unsupported) {
+      return { ok: false, reason: rule.unsupported, platform: platform.id, platformName: platform.name };
+    }
+
+    const id = rule.param ? url.searchParams.get(rule.param) : m[1];
+    if (!id) continue; // e.g. /watch without ?v=
+
+    return {
+      ok: true,
+      platform: platform.id,
+      platformName: platform.name,
+      kind: rule.kind,
+      id,
+      short: Boolean(rule.short),
+      url: url.toString(),
+    };
+  }
+
+  return { ok: false, reason: 'unsupported_content', platform: platform.id, platformName: platform.name };
+}

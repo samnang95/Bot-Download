@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Secrets: never commit real env files
+.env
+.env.*
+!.env.example
+
+# Runtime data
+tmp/
+*.log
+
+# OS / editor
+.DS_Store
+.vscode/

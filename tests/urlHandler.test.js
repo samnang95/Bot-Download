@@ -1,0 +1,55 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createUrlHandler, dedupeResults } from '../src/bot/handlers/url.js';
+import { detectPlatform } from '../src/services/platformDetector.js';
+import { createProviderRegistry } from '../src/providers/index.js';
+import { BusyError } from '../src/errors/index.js';
+
+test('same post with and without tracking params is processed once', () => {
+  const inputs = [
+    'https://www.facebook.com/share/p/1GevfuKFGe/?mibextid=abc',
+    'https://www.facebook.com/share/p/1GevfuKFGe/',
+    'https://www.youtube.com/watch?v=x',
+  ];
+  const out = dedupeResults(inputs.map((input) => ({ input, r: detectPlatform(input) })));
+  assert.equal(out.length, 2);
+  assert.equal(out[0].platform, 'facebook');
+  assert.equal(out[1].reason, 'unsupported_platform');
+});
+
+function setup({ enqueueError } = {}) {
+  const enqueued = [];
+  const replies = [];
+  const handler = createUrlHandler({
+    logger: { info() {} },
+    providers: createProviderRegistry({ config: {} }),
+    mediaService: {
+      async enqueue(_ctx, ds) {
+        if (enqueueError) throw enqueueError;
+        enqueued.push(...ds);
+      },
+    },
+  });
+  const ctx = (text) => ({ from: { id: 1 }, message: { text, entities: [] }, reply: async (t) => replies.push(t) });
+  return { handler, ctx, enqueued, replies };
+}
+
+test('facebook links are queued; other platforms get "coming soon"', async () => {
+  const s = setup();
+  await s.handler(s.ctx('https://fb.watch/abc123/ and https://www.tiktok.com/@u/video/7234567890123456789'));
+  assert.equal(s.enqueued.length, 1);
+  assert.equal(s.enqueued[0].platform, 'facebook');
+  assert.match(s.replies[0], /TikTok support is coming soon/);
+});
+
+test('busy user gets a friendly message', async () => {
+  const s = setup({ enqueueError: new BusyError() });
+  await s.handler(s.ctx('https://www.facebook.com/reel/1195289147628387'));
+  assert.match(s.replies.at(-1), /still working on your previous link/);
+});
+
+test('message without links gets usage hint', async () => {
+  const s = setup();
+  await s.handler(s.ctx('hello'));
+  assert.match(s.replies[0], /public Facebook video, reel or photo/);
+});
