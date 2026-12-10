@@ -1,0 +1,222 @@
+/**
+ * Every message the bot sends, in English (en) and Khmer (km).
+ * {name} placeholders are filled in by t(). A key missing in km falls back to en.
+ */
+const PLATFORMS = 'Facebook, TikTok, Instagram and X (Twitter)';
+const PLATFORMS_OR = 'Facebook, TikTok, Instagram or X (Twitter)';
+
+export const en = {
+  // errors
+  'error.generic': 'Something went wrong. Please try again later.',
+  'error.unsupportedUrl': `That link isn't supported. Send a link to a public ${PLATFORMS_OR} post.`,
+  'error.redirectOtherSite': "That link redirects to a different site, so I can't use it.",
+  'error.platformNotReady': `{platform} support is coming soon. For now I can save public ${PLATFORMS} posts.`,
+  'error.noMedia':
+    "I couldn't find a public video or photo there.\n\n" +
+    '• The post may be private, deleted, or only visible after logging in.\n' +
+    "• Tip: open the link in a private/incognito browser window. If you can't see it there, I can't either.",
+  'error.facebookNoMedia':
+    "I couldn't find a public video or photo in that post.\n\n" +
+    '• Text-only posts have nothing to save.\n' +
+    "• Private, friends-only and group posts need a login, so they can't be saved.\n\n" +
+    "Tip: open the link in a private/incognito browser window. If you can't see the post there, I can't either.",
+  'error.notFound':
+    "That post doesn't exist for public visitors. It may be private (friends-only) or deleted. " +
+    "Open the link in a private/incognito browser window: if you can't see it there, I can't either.",
+  'error.shareLinkFailed': "I couldn't open that share link. The post may have been deleted, or it isn't public.",
+  'error.private': "That content is private or needs a login, so I can't save it. Only public posts work.",
+  'error.tooLarge': 'That video is too large to send through Telegram (limit {mb} MB).',
+  'error.timeout': 'The download took too long and was stopped. The video may be too long. Please try a shorter one.',
+  'error.download': "I couldn't download that right now. Please try again in a few minutes.",
+  'error.regionBlocked':
+    "The site blocks this post for the country/network the bot runs in, so I can't download it. Other posts usually still work.",
+  'error.live': "That's a live broadcast, which can't be saved while it's live. Try again after it ends.",
+  'error.shuttingDown': 'The bot is restarting. Please send your link again in a minute.',
+  'error.rateLimited': "You're sending links too fast. Please wait {seconds}s and try again.",
+  'error.busy': "I'm still working on your previous link. Please wait for it to finish.",
+  'error.instagramRateLimited': 'Instagram is limiting downloads from this bot right now. Please try again in a few minutes.',
+  'error.notAPost.instagram': 'That Instagram link is not a single post, reel or video. Send the link of one post (Share → Copy link).',
+  'error.notAPost.tiktok': 'That TikTok link is not a single video or photo post. Send the link of one post (Share → Copy link).',
+  'error.notAPost.x': 'That X link is not a single post. Send the link of one post (Share → Copy link).',
+  'error.x.noMedia': "That post has no photo, video or GIF I can save. Live broadcasts, Spaces and link previews aren't supported.",
+  'error.x.unavailable':
+    "X doesn't show that post to logged-out visitors. It may be deleted, marked as sensitive (age-restricted), or from a protected account.",
+
+  // links
+  'link.invalid': "That doesn't look like a valid web link.",
+  'link.unsupportedPlatform': `That site isn't supported. For now I can save public ${PLATFORMS} videos and photos.`,
+  'link.unsupportedContent':
+    'I recognized a {platform} link, but not this kind of page. Send a link to a single post, photo, album, reel or video.',
+  'link.live': "{platform} LIVE broadcasts can't be saved. Send a link to a posted video instead.",
+  'link.loginRequired': "{platform} stories and other login-only content can't be saved. Only public posts work.",
+  'link.none': `Send me a link to a public ${PLATFORMS_OR} post (video, reel, photos or GIF).`,
+  'link.tooMany': '(Only the first {max} links are processed per message.)',
+  'link.sendAsText': 'Please send me a link as text.',
+
+  // progress and captions
+  'status.downloading': '⏳ Downloading from {platform}…',
+  'status.queued': '🕒 Queued: other downloads are running. Yours will start shortly.',
+  'caption.savedFrom': 'Saved from {platform}',
+  'note.someOfItems': '{n} of {total} items',
+  'note.someOfPhotos': '{n} of {total} photos',
+  'note.reduced': 'smaller version (up to {height}p): the best quality was over {mb} MB',
+
+  'access.private': 'Sorry, this bot is private.',
+
+  // /quality
+  'quality.text':
+    '🎬 Video quality: {current}p\n\n' +
+    'Pick the highest quality you want. If a video is too large for Telegram (50 MB), ' +
+    'I automatically send a smaller version (lower bitrate or resolution) and tell you.\n\n' +
+    'Higher = sharper but bigger files.',
+  'quality.saved': 'Video quality set to {value}p',
+  'quality.unknown': 'Unknown option',
+
+  // /language
+  'language.text': '🌐 Language: English\n\nChoose the language I use for my messages.',
+  'language.saved': 'Language set to English',
+
+  // commands menu
+  'cmd.start': 'Welcome message',
+  'cmd.help': 'How to use this bot',
+  'cmd.quality': 'Choose video quality',
+  'cmd.language': 'Choose language (English / Khmer)',
+
+  start:
+    'Hi {name}! 👋\n\n' +
+    `Send me a link to a public ${PLATFORMS_OR} post and I'll send the video or photos back to you.\n\n` +
+    'LinkedIn is coming soon.\n' +
+    'Type /help for details. Change the language with /language.',
+  help:
+    'How to use: tap Share → Copy link on a public post, then paste the link here.\n\n' +
+    'Facebook:\n' +
+    '• Videos, reels and live replays (including fb.watch and share links).\n' +
+    '• Photo posts (up to 30 photos), posts with photos and videos, public albums.\n\n' +
+    'TikTok:\n' +
+    '• Videos (including vm.tiktok.com / vt.tiktok.com short links).\n' +
+    '• Photo slideshows (the photos).\n\n' +
+    'Instagram:\n' +
+    '• Reels and videos.\n' +
+    '• Photo posts and carousels (up to 20 photos and videos, in order).\n' +
+    "• Stories need a login, so they can't be saved.\n\n" +
+    'X (Twitter):\n' +
+    '• Videos, GIFs and photos (full size), including t.co links.\n' +
+    '• Sensitive (age-restricted) posts and protected accounts need a login.\n\n' +
+    "The post's text is added as the caption.\n\n" +
+    "What doesn't work:\n" +
+    '• Private, friends-only and group posts, and stories (they need a login).\n' +
+    '• LIVE broadcasts while they are live.\n' +
+    "• Posts blocked in the bot's country.\n" +
+    "• Videos over 50 MB even at 360p (Telegram's bot limit). Larger videos are sent as a smaller version.\n\n" +
+    "Tip: if you can't see a post in a private/incognito browser window, I can't save it.\n\n" +
+    'Please only save content you have the right to use.\n\n' +
+    'Commands:\n/start - welcome message\n/help - this message\n' +
+    '/quality - choose video quality (1080p, 720p, 480p, 360p)\n/language - English or Khmer',
+};
+
+const PLATFORMS_KM = 'Facebook, TikTok, Instagram និង X (Twitter)';
+const PLATFORMS_OR_KM = 'Facebook, TikTok, Instagram ឬ X (Twitter)';
+const INCOGNITO_TIP_KM = 'គន្លឹះ៖ សូមបើកតំណនោះក្នុងផ្ទាំងកម្មវិធីរុករកឯកជន (incognito)។ បើអ្នកមើលមិនឃើញនៅទីនោះ ខ្ញុំក៏មើលមិនឃើញដែរ។';
+
+export const km = {
+  'error.generic': 'មានបញ្ហាអ្វីមួយកើតឡើង។ សូមព្យាយាមម្តងទៀតនៅពេលក្រោយ។',
+  'error.unsupportedUrl': `មិនគាំទ្រតំណនេះទេ។ សូមផ្ញើតំណនៃប៉ុស្តិ៍សាធារណៈពី ${PLATFORMS_OR_KM}។`,
+  'error.redirectOtherSite': 'តំណនេះបញ្ជូនទៅគេហទំព័រផ្សេង ដូច្នេះខ្ញុំមិនអាចប្រើវាបានទេ។',
+  'error.platformNotReady': `ការគាំទ្រ {platform} នឹងមកដល់ឆាប់ៗនេះ។ ឥឡូវនេះ ខ្ញុំអាចរក្សាទុកប៉ុស្តិ៍សាធារណៈពី ${PLATFORMS_KM}។`,
+  'error.noMedia':
+    'ខ្ញុំរកមិនឃើញវីដេអូ ឬរូបភាពសាធារណៈនៅទីនោះទេ។\n\n' +
+    '• ប៉ុស្តិ៍នោះប្រហែលជាឯកជន ត្រូវបានលុប ឬមើលឃើញតែក្រោយពេល login ប៉ុណ្ណោះ។\n' +
+    `• ${INCOGNITO_TIP_KM}`,
+  'error.facebookNoMedia':
+    'ខ្ញុំរកមិនឃើញវីដេអូ ឬរូបភាពសាធារណៈក្នុងប៉ុស្តិ៍នោះទេ។\n\n' +
+    '• ប៉ុស្តិ៍ដែលមានតែអក្សរ គ្មានអ្វីសម្រាប់រក្សាទុកទេ។\n' +
+    '• ប៉ុស្តិ៍ឯកជន សម្រាប់តែមិត្តភក្តិ និងប៉ុស្តិ៍ក្នុងក្រុម ត្រូវការ login ដូច្នេះមិនអាចរក្សាទុកបានទេ។\n\n' +
+    INCOGNITO_TIP_KM,
+  'error.notFound': 'ប៉ុស្តិ៍នោះមិនមានសម្រាប់អ្នកទស្សនាសាធារណៈទេ។ វាប្រហែលជាឯកជន (សម្រាប់តែមិត្តភក្តិ) ឬត្រូវបានលុប។ ' +
+    INCOGNITO_TIP_KM,
+  'error.shareLinkFailed': 'ខ្ញុំមិនអាចបើកតំណចែករំលែកនោះបានទេ។ ប៉ុស្តិ៍នោះប្រហែលជាត្រូវបានលុប ឬមិនមែនជាសាធារណៈ។',
+  'error.private': 'មាតិកានោះជាឯកជន ឬត្រូវការ login ដូច្នេះខ្ញុំមិនអាចរក្សាទុកបានទេ។ មានតែប៉ុស្តិ៍សាធារណៈទេដែលអាចទាញយកបាន។',
+  'error.tooLarge': 'វីដេអូនោះធំពេកមិនអាចផ្ញើតាម Telegram បានទេ (កំណត់ត្រឹម {mb} MB)។',
+  'error.timeout': 'ការទាញយកយូរពេក ហើយត្រូវបានបញ្ឈប់។ វីដេអូនោះប្រហែលជាវែងពេក។ សូមសាកល្បងវីដេអូខ្លីជាងនេះ។',
+  'error.download': 'ខ្ញុំមិនអាចទាញយកវាបានទេនៅពេលនេះ។ សូមព្យាយាមម្តងទៀតក្នុងរយៈពេលប៉ុន្មាននាទីទៀត។',
+  'error.regionBlocked':
+    'គេហទំព័រនោះបិទប៉ុស្តិ៍នេះសម្រាប់ប្រទេស ឬបណ្តាញដែល bot កំពុងដំណើរការ ដូច្នេះខ្ញុំមិនអាចទាញយកបានទេ។ ប៉ុស្តិ៍ផ្សេងទៀតជាធម្មតានៅតែដំណើរការ។',
+  'error.live': 'នោះជាការផ្សាយបន្តផ្ទាល់ (LIVE) ដែលមិនអាចរក្សាទុកបានពេលកំពុងផ្សាយទេ។ សូមព្យាយាមម្តងទៀតក្រោយពេលវាបញ្ចប់។',
+  'error.shuttingDown': 'Bot កំពុងចាប់ផ្តើមឡើងវិញ។ សូមផ្ញើតំណរបស់អ្នកម្តងទៀតក្នុងរយៈពេលមួយនាទីទៀត។',
+  'error.rateLimited': 'អ្នកកំពុងផ្ញើតំណលឿនពេក។ សូមរង់ចាំ {seconds} វិនាទី ហើយព្យាយាមម្តងទៀត។',
+  'error.busy': 'ខ្ញុំនៅតែកំពុងដំណើរការតំណមុនរបស់អ្នក។ សូមរង់ចាំឲ្យវាបញ្ចប់សិន។',
+  'error.instagramRateLimited': 'Instagram កំពុងកំណត់ការទាញយកពី bot នេះនៅពេលនេះ។ សូមព្យាយាមម្តងទៀតក្នុងរយៈពេលប៉ុន្មាននាទីទៀត។',
+  'error.notAPost.instagram':
+    'តំណ Instagram នោះមិនមែនជាប៉ុស្តិ៍ reel ឬវីដេអូតែមួយទេ។ សូមផ្ញើតំណនៃប៉ុស្តិ៍មួយ (Share → Copy link)។',
+  'error.notAPost.tiktok': 'តំណ TikTok នោះមិនមែនជាវីដេអូ ឬប៉ុស្តិ៍រូបភាពតែមួយទេ។ សូមផ្ញើតំណនៃប៉ុស្តិ៍មួយ (Share → Copy link)។',
+  'error.notAPost.x': 'តំណ X នោះមិនមែនជាប៉ុស្តិ៍តែមួយទេ។ សូមផ្ញើតំណនៃប៉ុស្តិ៍មួយ (Share → Copy link)។',
+  'error.x.noMedia': 'ប៉ុស្តិ៍នោះគ្មានរូបភាព វីដេអូ ឬ GIF ដែលខ្ញុំអាចរក្សាទុកបានទេ។ មិនគាំទ្រការផ្សាយបន្តផ្ទាល់ Spaces និងការមើលតំណជាមុនទេ។',
+  'error.x.unavailable':
+    'X មិនបង្ហាញប៉ុស្តិ៍នោះដល់អ្នកដែលមិនបាន login ទេ។ វាប្រហែលជាត្រូវបានលុប ត្រូវបានសម្គាល់ថាជាមាតិការសើប (កំណត់អាយុ) ឬមកពីគណនីដែលការពារ។',
+
+  'link.invalid': 'នោះមើលទៅមិនដូចជាតំណគេហទំព័រត្រឹមត្រូវទេ។',
+  'link.unsupportedPlatform': `មិនគាំទ្រគេហទំព័រនោះទេ។ ឥឡូវនេះ ខ្ញុំអាចរក្សាទុកវីដេអូ និងរូបភាពសាធារណៈពី ${PLATFORMS_KM}។`,
+  'link.unsupportedContent':
+    'ខ្ញុំស្គាល់ថាជាតំណ {platform} ប៉ុន្តែមិនស្គាល់ប្រភេទទំព័រនេះទេ។ សូមផ្ញើតំណនៃប៉ុស្តិ៍ រូបភាព អាល់ប៊ុម reel ឬវីដេអូតែមួយ។',
+  'link.live': 'មិនអាចរក្សាទុកការផ្សាយបន្តផ្ទាល់ (LIVE) របស់ {platform} បានទេ។ សូមផ្ញើតំណនៃវីដេអូដែលបានបង្ហោះជំនួសវិញ។',
+  'link.loginRequired': 'មិនអាចរក្សាទុក Story របស់ {platform} និងមាតិកាផ្សេងទៀតដែលត្រូវការ login បានទេ។ មានតែប៉ុស្តិ៍សាធារណៈទេដែលអាចទាញយកបាន។',
+  'link.none': `សូមផ្ញើតំណនៃប៉ុស្តិ៍សាធារណៈពី ${PLATFORMS_OR_KM} មកខ្ញុំ (វីដេអូ reel រូបភាព ឬ GIF)។`,
+  'link.tooMany': '(ខ្ញុំដំណើរការតែ {max} តំណដំបូងប៉ុណ្ណោះក្នុងមួយសារ។)',
+  'link.sendAsText': 'សូមផ្ញើតំណមកខ្ញុំជាអក្សរ។',
+
+  'status.downloading': '⏳ កំពុងទាញយកពី {platform}…',
+  'status.queued': '🕒 កំពុងរង់ចាំ៖ មានការទាញយកផ្សេងទៀតកំពុងដំណើរការ។ របស់អ្នកនឹងចាប់ផ្តើមក្នុងពេលឆាប់ៗនេះ។',
+  'caption.savedFrom': 'រក្សាទុកពី {platform}',
+  'note.someOfItems': '{n} ក្នុងចំណោម {total} ធាតុ',
+  'note.someOfPhotos': '{n} ក្នុងចំណោម {total} រូបភាព',
+  'note.reduced': 'កំណែតូចជាង (រហូតដល់ {height}p)៖ គុណភាពល្អបំផុតលើសពី {mb} MB',
+
+  'access.private': 'សូមអភ័យទោស bot នេះជាឯកជន។',
+
+  'quality.text':
+    '🎬 គុណភាពវីដេអូ៖ {current}p\n\n' +
+    'សូមជ្រើសរើសគុណភាពខ្ពស់បំផុតដែលអ្នកចង់បាន។ បើវីដេអូធំពេកសម្រាប់ Telegram (50 MB) ' +
+    'ខ្ញុំនឹងផ្ញើកំណែតូចជាង (bitrate ឬកម្រិតភាពទាបជាង) ដោយស្វ័យប្រវត្តិ ហើយប្រាប់អ្នក។\n\n' +
+    'ខ្ពស់ជាង = ច្បាស់ជាង ប៉ុន្តែឯកសារធំជាង។',
+  'quality.saved': 'បានកំណត់គុណភាពវីដេអូជា {value}p',
+  'quality.unknown': 'ជម្រើសមិនស្គាល់',
+
+  'language.text': '🌐 ភាសា៖ ខ្មែរ\n\nសូមជ្រើសរើសភាសាដែលខ្ញុំប្រើសម្រាប់សាររបស់ខ្ញុំ។',
+  'language.saved': 'បានកំណត់ភាសាជាភាសាខ្មែរ',
+
+  'cmd.start': 'សារស្វាគមន៍',
+  'cmd.help': 'របៀបប្រើ bot នេះ',
+  'cmd.quality': 'ជ្រើសរើសគុណភាពវីដេអូ',
+  'cmd.language': 'ជ្រើសរើសភាសា (អង់គ្លេស / ខ្មែរ)',
+
+  start:
+    'សួស្តី {name}! 👋\n\n' +
+    `សូមផ្ញើតំណនៃប៉ុស្តិ៍សាធារណៈពី ${PLATFORMS_OR_KM} មកខ្ញុំ ហើយខ្ញុំនឹងផ្ញើវីដេអូ ឬរូបភាពត្រឡប់មកអ្នកវិញ។\n\n` +
+    'LinkedIn នឹងមកដល់ឆាប់ៗនេះ។\n' +
+    'វាយ /help ដើម្បីមើលព័ត៌មានលម្អិត។ ប្តូរភាសាដោយប្រើ /language។',
+  help:
+    'របៀបប្រើ៖ ចុច Share → Copy link លើប៉ុស្តិ៍សាធារណៈ រួចបិទភ្ជាប់តំណនៅទីនេះ។\n\n' +
+    'Facebook៖\n' +
+    '• វីដេអូ reel និងការផ្សាយបន្តផ្ទាល់ដែលបានបញ្ចប់ (រួមទាំងតំណ fb.watch និងតំណចែករំលែក)។\n' +
+    '• ប៉ុស្តិ៍រូបភាព (រហូតដល់ 30 រូប) ប៉ុស្តិ៍ដែលមានទាំងរូបភាព និងវីដេអូ អាល់ប៊ុមសាធារណៈ។\n\n' +
+    'TikTok៖\n' +
+    '• វីដេអូ (រួមទាំងតំណខ្លី vm.tiktok.com / vt.tiktok.com)។\n' +
+    '• ស្លាយរូបភាព (រូបភាពទាំងនោះ)។\n\n' +
+    'Instagram៖\n' +
+    '• Reel និងវីដេអូ។\n' +
+    '• ប៉ុស្តិ៍រូបភាព និង carousel (រហូតដល់ 20 រូបភាព និងវីដេអូ តាមលំដាប់)។\n' +
+    '• Story ត្រូវការ login ដូច្នេះមិនអាចរក្សាទុកបានទេ។\n\n' +
+    'X (Twitter)៖\n' +
+    '• វីដេអូ GIF និងរូបភាព (ទំហំពេញ) រួមទាំងតំណ t.co។\n' +
+    '• ប៉ុស្តិ៍រសើប (កំណត់អាយុ) និងគណនីដែលការពារ ត្រូវការ login។\n\n' +
+    'អត្ថបទរបស់ប៉ុស្តិ៍ត្រូវបានបន្ថែមជាចំណងជើង។\n\n' +
+    'អ្វីដែលមិនដំណើរការ៖\n' +
+    '• ប៉ុស្តិ៍ឯកជន សម្រាប់តែមិត្តភក្តិ ប៉ុស្តិ៍ក្នុងក្រុម និង Story (ត្រូវការ login)។\n' +
+    '• ការផ្សាយបន្តផ្ទាល់ (LIVE) ខណៈពេលកំពុងផ្សាយ។\n' +
+    '• ប៉ុស្តិ៍ដែលត្រូវបានបិទក្នុងប្រទេសរបស់ bot។\n' +
+    '• វីដេអូលើសពី 50 MB សូម្បីតែនៅ 360p (ដែនកំណត់ bot របស់ Telegram)។ វីដេអូធំជាងនេះត្រូវបានផ្ញើជាកំណែតូចជាង។\n\n' +
+    'គន្លឹះ៖ បើអ្នកមើលមិនឃើញប៉ុស្តិ៍ក្នុងផ្ទាំងកម្មវិធីរុករកឯកជន (incognito) ខ្ញុំក៏មិនអាចរក្សាទុកវាបានដែរ។\n\n' +
+    'សូមរក្សាទុកតែមាតិកាដែលអ្នកមានសិទ្ធិប្រើប៉ុណ្ណោះ។\n\n' +
+    'ពាក្យបញ្ជា៖\n/start - សារស្វាគមន៍\n/help - សារនេះ\n' +
+    '/quality - ជ្រើសរើសគុណភាពវីដេអូ (1080p, 720p, 480p, 360p)\n/language - ភាសាអង់គ្លេស ឬខ្មែរ',
+};

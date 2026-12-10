@@ -2,6 +2,7 @@ import { AppError, BusyError, RateLimitedError, ShuttingDownError, userMessageFo
 import { QueueClosedError } from './jobQueue.js';
 import { withTempDir } from '../utils/tempDir.js';
 import { sendMedia } from './sender.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Orchestrates one link: rate limit -> provider -> temp dir download -> send -> cleanup.
@@ -12,7 +13,7 @@ export function createMediaService({ config, logger, providers, queue, rateLimit
 
   async function processOne(ctx, detection) {
     const provider = providers.get(detection); // throws PlatformNotReadyError
-    const status = await ctx.reply(`⏳ Downloading from ${provider.name}…`);
+    const status = await ctx.reply(t(ctx.lang, 'status.downloading', { platform: provider.name }));
     const started = Date.now();
 
     try {
@@ -21,7 +22,7 @@ export function createMediaService({ config, logger, providers, queue, rateLimit
         const maxHeight = prefs?.get(ctx.from.id).quality ?? config.maxVideoHeight;
         const items = await provider.fetch(detection, dir, { maxHeight });
         await ctx.replyWithChatAction(items[0].type === 'video' ? 'upload_video' : 'upload_photo').catch(() => {});
-        await sendMedia(ctx, items, { caption: buildCaption(provider.name, items) });
+        await sendMedia(ctx, items, { caption: buildCaption(provider.name, items, ctx.lang) });
         logger.info(
           { userId: ctx.from?.id, platform: provider.id, kind: detection.kind, items: items.length, ms: Date.now() - started },
           'media sent',
@@ -30,8 +31,8 @@ export function createMediaService({ config, logger, providers, queue, rateLimit
       await ctx.api.deleteMessage(status.chat.id, status.message_id).catch(() => {});
     } catch (err) {
       await ctx.api
-        .editMessageText(status.chat.id, status.message_id, `❌ ${userMessageFor(err)}`)
-        .catch(() => ctx.reply(`❌ ${userMessageFor(err)}`).catch(() => {}));
+        .editMessageText(status.chat.id, status.message_id, `❌ ${userMessageFor(err, ctx.lang)}`)
+        .catch(() => ctx.reply(`❌ ${userMessageFor(err, ctx.lang)}`).catch(() => {}));
       throw err;
     }
   }
@@ -50,7 +51,7 @@ export function createMediaService({ config, logger, providers, queue, rateLimit
 
       inFlight.add(userId);
       if (queue.running >= config.maxConcurrentDownloads) {
-        await ctx.reply('🕒 Queued: other downloads are running. Yours will start shortly.').catch(() => {});
+        await ctx.reply(t(ctx.lang, 'status.queued')).catch(() => {});
       }
 
       queue
@@ -65,7 +66,7 @@ export function createMediaService({ config, logger, providers, queue, rateLimit
         })
         .catch(async (err) => {
           if (!(err instanceof QueueClosedError)) return logger.error({ userId, err }, 'job failed');
-          await ctx.reply(`⚠️ ${new ShuttingDownError().userMessage}`).catch(() => {});
+          await ctx.reply(`⚠️ ${userMessageFor(new ShuttingDownError(), ctx.lang)}`).catch(() => {});
         })
         .finally(() => inFlight.delete(userId));
     },
@@ -74,9 +75,13 @@ export function createMediaService({ config, logger, providers, queue, rateLimit
 
 const CAPTION_LIMIT = 1024; // Telegram's caption limit
 
-/** Post text (shortened if needed) + where it came from, within Telegram's caption limit. */
-export function buildCaption(source, { text, note } = {}) {
-  const footer = `Saved from ${source}${note ? ` (${note})` : ''}`;
+/**
+ * Post text (shortened if needed) + where it came from, within Telegram's caption limit.
+ * notes (note() objects) are translated into lang; a plain `note` string is used as is.
+ */
+export function buildCaption(source, { text, note, notes } = {}, lang = 'en') {
+  const noteText = notes?.length ? notes.map((n) => t(lang, n.key, n.params)).join('; ') : note;
+  const footer = `${t(lang, 'caption.savedFrom', { platform: source })}${noteText ? ` (${noteText})` : ''}`;
   if (!text) return footer;
   const room = CAPTION_LIMIT - footer.length - 2; // Telegram counts UTF-16 units, like String.length
   if (text.length <= room) return `${text}\n\n${footer}`;

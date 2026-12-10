@@ -1,3 +1,4 @@
+import { addNote, note } from '../src/i18n/index.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, readdir } from 'node:fs/promises';
@@ -245,7 +246,7 @@ test('reels and videos never fall back to photos', async () => {
 });
 
 test('posts: video and photos are combined; photos alone when there is no video', async () => {
-  const mixed = provider({ video: () => Object.assign([...VIDEO], { text: 'from video' }), photos: () => Object.assign([...PHOTOS], { text: 'from page', note: '1 of 2 photos' }) });
+  const mixed = provider({ video: () => Object.assign([...VIDEO], { text: 'from video' }), photos: () => addNote(Object.assign([...PHOTOS], { text: 'from page' }), note('note.someOfPhotos', { n: 1, total: 2 })) });
   const items = await mixed.p.fetch(detectPlatform('https://www.facebook.com/a/posts/pfbid0x'), '/x');
   assert.deepEqual(items.map((i) => i.type), ['video', 'photo']);
   assert.equal(items.text, 'from page');
@@ -266,7 +267,7 @@ test('photo links go straight to photos; empty posts get the combined message', 
   assert.deepEqual(calls, ['photos']);
 
   const empty = provider({ video: () => { throw new NoMediaError(); }, photos: () => { throw new NoMediaError(); } });
-  await assert.rejects(empty.p.fetch(detectPlatform('https://www.facebook.com/a/posts/1'), '/x'), (err) => err.userMessage === NO_MEDIA_MESSAGE);
+  await assert.rejects(empty.p.fetch(detectPlatform('https://www.facebook.com/a/posts/1'), '/x'), (err) => err.key === NO_MEDIA_MESSAGE && /couldn't find a public video or photo in that post/.test(err.userMessage));
 });
 
 test('with a video present, photos are fetched typed-only; albums use the album fetcher', async () => {

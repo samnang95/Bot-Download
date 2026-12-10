@@ -4,6 +4,7 @@ import { httpGet } from '../engines/http.js';
 import { NoMediaError } from '../errors/index.js';
 import { resolveShortLink as defaultResolve } from '../services/linkResolver.js';
 import { downloadImages, downloadVideoAdaptive, reducedNote } from './common/media.js';
+import { addNote, note } from '../i18n/index.js';
 
 const EXTRACTORS = ['TikTok'];
 const MAX_IMAGES = 30;
@@ -109,7 +110,7 @@ export function createTikTokProvider({
         if (photos.length > 0) {
           if (item.desc) photos.text = item.desc;
           const total = item.imagePost.images.length;
-          if (total > photos.length) photos.note = `${photos.length} of ${total} photos`;
+          if (total > photos.length) addNote(photos, note('note.someOfPhotos', { n: photos.length, total }));
           return photos;
         }
       }
@@ -119,10 +120,10 @@ export function createTikTokProvider({
       if (items.length === 0) throw new NoMediaError();
       const text = result.description ?? item?.desc;
       if (text) items.text = text;
-      if (result.reduced) items.note = reducedNote(result.height, config.maxFileSizeBytes);
+      if (result.reduced) addNote(items, reducedNote(result.height, config.maxFileSizeBytes));
       return items;
     },
   };
 }
 
-const NOT_A_POST = 'That TikTok link is not a single video or photo post. Send the link of one post (Share → Copy link).';
+const NOT_A_POST = 'error.notAPost.tiktok'; // message key

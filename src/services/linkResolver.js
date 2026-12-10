@@ -34,7 +34,7 @@ export function checkRedirect(location, currentUrl, platform) {
     if (d.platform === platform) throw new NoMediaError();
   }
   if (d.platform !== platform) {
-    throw new UnsupportedUrlError('That link redirects to a different site, so I can\'t use it.');
+    throw new UnsupportedUrlError('error.redirectOtherSite');
   }
   return d;
 }
@@ -65,7 +65,7 @@ export async function resolveShortLink(detection, { maxHops = 5, request = reque
       }
     }
     if (!res.location || res.status < 300 || res.status >= 400) {
-      throw new NoMediaError("I couldn't open that share link. The post may have been deleted, or it isn't public.");
+      throw new NoMediaError('error.shareLinkFailed');
     }
     current = checkRedirect(res.location, current.url, detection.platform);
   }

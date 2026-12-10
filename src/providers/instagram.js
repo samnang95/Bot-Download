@@ -176,4 +176,4 @@ export function createInstagramProvider({
 
 const noteFor = (result, config) => (result?.reduced ? reducedNote(result.height, config.maxFileSizeBytes) : undefined);
 
-const NOT_A_POST = 'That Instagram link is not a single post, reel or video. Send the link of one post (Share → Copy link).';
+const NOT_A_POST = 'error.notAPost.instagram'; // message key

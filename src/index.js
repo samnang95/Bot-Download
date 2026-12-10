@@ -2,7 +2,7 @@ import { mkdir } from 'node:fs/promises';
 import { GrammyError } from 'grammy';
 import { ConfigError, getConfig, safeSummary } from './config/index.js';
 import { createLogger } from './utils/logger.js';
-import { COMMANDS, createBot } from './bot/createBot.js';
+import { commandsFor, createBot } from './bot/createBot.js';
 import { createProviderRegistry } from './providers/index.js';
 import { createJobQueue } from './services/jobQueue.js';
 import { createMediaService } from './services/mediaService.js';
@@ -67,7 +67,9 @@ async function main() {
     logger.warn('ALLOWED_USER_IDS is empty: anyone can use this bot.');
   }
 
-  await bot.api.setMyCommands(COMMANDS);
+  // Command menu: English by default, Khmer for Telegram apps set to Khmer.
+  await bot.api.setMyCommands(commandsFor('en'));
+  await bot.api.setMyCommands(commandsFor('km'), { language_code: 'km' });
 
   // Graceful shutdown: stop polling so the current update finishes cleanly.
   let stopping = false;

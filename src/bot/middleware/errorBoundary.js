@@ -22,7 +22,7 @@ export function createErrorHandler(logger) {
     }
 
     try {
-      await ctx.reply(userMessageFor(error));
+      await ctx.reply(userMessageFor(error, ctx.lang));
     } catch {
       // Replying can fail too (e.g. user blocked the bot); nothing else to do.
     }

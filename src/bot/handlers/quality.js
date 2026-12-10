@@ -1,5 +1,6 @@
 import { InlineKeyboard } from 'grammy';
 import { QUALITY_LEVELS } from '../../providers/common/media.js';
+import { t } from '../../i18n/index.js';
 
 const CALLBACK_PREFIX = 'quality:';
 
@@ -11,20 +12,13 @@ function keyboard(current) {
   return kb;
 }
 
-function text(current) {
-  return (
-    `🎬 Video quality: ${current}p\n\n` +
-    `Pick the highest quality you want. If a video is too large for Telegram (50 MB), ` +
-    `I automatically send a smaller version (lower bitrate or resolution) and tell you.\n\n` +
-    `Higher = sharper but bigger files.`
-  );
-}
+const text = (lang, current) => t(lang, 'quality.text', { current });
 
 /** /quality: show the current setting with buttons to change it. */
 export function createQualityCommand({ prefs }) {
   return (ctx) => {
     const current = prefs.get(ctx.from.id).quality;
-    return ctx.reply(text(current), { reply_markup: keyboard(current) });
+    return ctx.reply(text(ctx.lang, current), { reply_markup: keyboard(current) });
   };
 }
 
@@ -32,12 +26,12 @@ export function createQualityCommand({ prefs }) {
 export function createQualityCallback({ prefs, logger }) {
   return async (ctx) => {
     const value = Number(ctx.callbackQuery.data.slice(CALLBACK_PREFIX.length));
-    if (!QUALITY_LEVELS.includes(value)) return ctx.answerCallbackQuery({ text: 'Unknown option' });
+    if (!QUALITY_LEVELS.includes(value)) return ctx.answerCallbackQuery({ text: t(ctx.lang, 'quality.unknown') });
 
     await prefs.set(ctx.from.id, { quality: value });
     logger.info({ userId: ctx.from.id, quality: value }, 'quality changed');
-    await ctx.answerCallbackQuery({ text: `Video quality set to ${value}p` });
-    await ctx.editMessageText(text(value), { reply_markup: keyboard(value) }).catch(() => {});
+    await ctx.answerCallbackQuery({ text: t(ctx.lang, 'quality.saved', { value }) });
+    await ctx.editMessageText(text(ctx.lang, value), { reply_markup: keyboard(value) }).catch(() => {});
   };
 }
 

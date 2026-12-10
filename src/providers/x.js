@@ -146,7 +146,7 @@ export function createXProvider({
 
       const found = await readTweet(pagesDir, resolved.id);
       if (found?.unavailable) {
-        if (downloadError instanceof PrivateContentError) throw new PrivateContentError({ userMessage: UNAVAILABLE });
+        if (downloadError instanceof PrivateContentError) throw new PrivateContentError({ key: UNAVAILABLE });
         throw new NoMediaError(UNAVAILABLE);
       }
       if (!found) {
@@ -203,8 +203,6 @@ const fileOf = (video, key) => path.basename(video.path).startsWith(`${key}.`);
 
 const noteFor = (result, config) => (result?.reduced ? reducedNote(result.height, config.maxFileSizeBytes) : undefined);
 
-const NOT_A_POST = 'That X link is not a single post. Send the link of one post (Share → Copy link).';
-const NO_MEDIA =
-  "That post has no photo, video or GIF I can save. Live broadcasts, Spaces and link previews aren't supported.";
-const UNAVAILABLE =
-  "X doesn't show that post to logged-out visitors. It may be deleted, marked as sensitive (age-restricted), or from a protected account.";
+const NOT_A_POST = 'error.notAPost.x'; // message key
+const NO_MEDIA = 'error.x.noMedia'; // message keys
+const UNAVAILABLE = 'error.x.unavailable';

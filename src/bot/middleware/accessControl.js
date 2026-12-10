@@ -1,3 +1,5 @@
+import { t } from '../../i18n/index.js';
+
 /**
  * Restrict the bot to an allowlist of Telegram user IDs.
  * An empty allowlist means everyone is allowed.
@@ -14,7 +16,7 @@ export function accessControl(allowedUserIds, logger) {
     logger.warn({ userId }, 'access denied');
     // Only answer in private chats, so the bot stays quiet if added to a group.
     if (ctx.chat?.type === 'private') {
-      await ctx.reply('Sorry, this bot is private.');
+      await ctx.reply(t(ctx.lang, 'access.private'));
     }
   };
 }

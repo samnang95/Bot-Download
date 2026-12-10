@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { NoMediaError } from '../../errors/index.js';
+import { addNote, note } from '../../i18n/index.js';
 
 /**
  * Put a post's media back together in the post's order.
@@ -44,7 +45,7 @@ export async function assemblePost({ slots, videos = [], downloadError = null, f
 
   if (items.length === 0) throw downloadError ?? new NoMediaError();
   const out = items.map(({ key, ...item }) => item);
-  if (items.length < slots.length) out.note = `${items.length} of ${slots.length} items`;
+  if (items.length < slots.length) addNote(out, note('note.someOfItems', { n: items.length, total: slots.length }));
   return out;
 }
 
@@ -55,10 +56,8 @@ function videoFor(slot, videos, videoSlotCount) {
   return videoSlotCount === 1 && videos.length === 1 ? videos[0] : null;
 }
 
-/** Add the post text and the "smaller version" note to a list of items. */
+/** Add the post text and the "smaller version" note (a note() object) to a list of items. */
 export function finishItems(items, { text, reducedNote: reduced } = {}) {
   if (typeof text === 'string' && text.trim()) items.text = text.trim();
-  const notes = [items.note, reduced].filter(Boolean);
-  items.note = notes.join('; ') || undefined;
-  return items;
+  return addNote(items, reduced);
 }

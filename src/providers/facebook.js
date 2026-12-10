@@ -1,5 +1,6 @@
 import { NoMediaError } from '../errors/index.js';
 import { downloadVideoAdaptive, reducedNote } from './common/media.js';
+import { addNote, mergeNotes } from '../i18n/index.js';
 import { resolveShortLink as defaultResolve } from '../services/linkResolver.js';
 import { fetchFacebookAlbum, fetchFacebookPhotos } from './facebookPhotos.js';
 
@@ -7,11 +8,7 @@ const EXTRACTORS = ['facebook', 'facebook:reel'];
 // Kinds that can only be video; posts and shares may hold photos, videos or both.
 const VIDEO_ONLY = new Set(['reel', 'video']);
 
-export const NO_MEDIA_MESSAGE =
-  "I couldn't find a public video or photo in that post.\n\n" +
-  '• Text-only posts have nothing to save.\n' +
-  "• Private, friends-only and group posts need a login, so they can't be saved.\n\n" +
-  "Tip: open the link in a private/incognito browser window. If you can't see the post there, I can't either.";
+export const NO_MEDIA_MESSAGE = 'error.facebookNoMedia'; // message key
 
 /** fb.com / m.facebook.com etc. -> www.facebook.com, which yt-dlp's facebook extractors accept. */
 export function canonicalFacebookUrl(url) {
@@ -82,7 +79,7 @@ export function createFacebookProvider({
     if (!photos) return videos;
     const items = [...videos, ...photos];
     items.text = photos.text ?? videos.text;
-    items.note = [videos.note, photos.note].filter(Boolean).join('; ') || undefined;
+    mergeNotes(items, videos, photos);
     return items;
   }
 }
@@ -94,6 +91,6 @@ async function downloadVideoWithYtDlp(url, dir, config, { maxHeight } = {}) {
   });
   if (items.length === 0) throw new NoMediaError();
   if (description) items.text = description;
-  if (reduced) items.note = reducedNote(height, config.maxFileSizeBytes);
+  if (reduced) addNote(items, reducedNote(height, config.maxFileSizeBytes));
   return items;
 }

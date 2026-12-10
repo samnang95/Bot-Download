@@ -1,121 +1,97 @@
+import { t } from '../i18n/index.js';
+
 /**
- * Typed errors. Each one carries a safe, user-facing message.
+ * Typed errors. Each one carries a safe, user-facing message as a key (translated with t()),
+ * plus its English text in userMessage (for logs and tests).
  * Anything that is NOT an AppError is treated as a bug: users get a generic reply.
  */
 export class AppError extends Error {
-  constructor(message, { userMessage, cause, ...meta } = {}) {
+  constructor(message, { key = 'error.generic', params = {}, userMessage, cause, ...meta } = {}) {
     super(message, { cause });
     this.name = this.constructor.name;
-    this.userMessage = userMessage ?? 'Something went wrong. Please try again later.';
+    this.key = key;
+    this.params = params;
+    this.userMessage = userMessage ?? t('en', key, params);
     this.meta = meta;
   }
 }
 
+/** key: a message key (default: generic "link not supported"). */
 export class UnsupportedUrlError extends AppError {
-  constructor(userMessage = "That link isn't supported. Send a link to a public Facebook, TikTok, Instagram or X (Twitter) post.") {
-    super('unsupported url', { userMessage });
+  constructor(key = 'error.unsupportedUrl') {
+    super('unsupported url', { key });
   }
 }
 
 export class PlatformNotReadyError extends AppError {
   constructor(platformName) {
-    super(`platform not enabled: ${platformName}`, {
-      userMessage: `${platformName} support is coming soon. For now I can save public Facebook, TikTok, Instagram and X (Twitter) posts.`,
-    });
+    super(`platform not enabled: ${platformName}`, { key: 'error.platformNotReady', params: { platform: platformName } });
   }
 }
 
 /** No downloadable media: photo-only post, text post, or a post we can't see without login. */
 export class NoMediaError extends AppError {
-  constructor(userMessage, opts = {}) {
-    super('no media found', {
-      userMessage:
-        userMessage ??
-        "I couldn't find a public video or photo there.\n\n" +
-          '• The post may be private, deleted, or only visible after logging in.\n' +
-          "• Tip: open the link in a private/incognito browser window. If you can't see it there, I can't either.",
-      ...opts,
-    });
+  constructor(key = 'error.noMedia', opts = {}) {
+    super('no media found', { key, ...opts });
   }
 }
 
 export class PrivateContentError extends AppError {
   constructor(opts = {}) {
-    super('content requires login', {
-      userMessage: 'That content is private or needs a login, so I can\'t save it. Only public posts work.',
-      ...opts,
-    });
+    super('content requires login', { key: 'error.private', ...opts });
   }
 }
 
 export class MediaTooLargeError extends AppError {
   constructor(maxBytes, opts = {}) {
     const mb = Math.round(maxBytes / (1024 * 1024));
-    super('media too large', {
-      userMessage: `That video is too large to send through Telegram (limit ${mb} MB).`,
-      maxBytes,
-      ...opts,
-    });
+    super('media too large', { key: 'error.tooLarge', params: { mb }, maxBytes, ...opts });
   }
 }
 
 export class DownloadTimeoutError extends AppError {
   constructor(opts = {}) {
-    super('download timed out', {
-      userMessage: 'The download took too long and was stopped. The video may be too long. Please try a shorter one.',
-      ...opts,
-    });
+    super('download timed out', { key: 'error.timeout', ...opts });
   }
 }
 
 export class DownloadError extends AppError {
   constructor(message = 'download failed', opts = {}) {
-    super(message, {
-      userMessage: "I couldn't download that right now. Please try again in a few minutes.",
-      ...opts,
-    });
+    super(message, { key: 'error.download', ...opts });
   }
 }
 
 export class RegionBlockedError extends AppError {
   constructor() {
-    super('region blocked', {
-      userMessage:
-        "The site blocks this post for the country/network the bot runs in, so I can't download it. " +
-        'Other posts usually still work.',
-    });
+    super('region blocked', { key: 'error.regionBlocked' });
   }
 }
 
 export class LiveStreamError extends AppError {
   constructor() {
-    super('live stream', {
-      userMessage: "That's a live broadcast, which can't be saved while it's live. Try again after it ends.",
-    });
+    super('live stream', { key: 'error.live' });
   }
 }
 
 export class ShuttingDownError extends AppError {
   constructor() {
-    super('shutting down', { userMessage: 'The bot is restarting. Please send your link again in a minute.' });
+    super('shutting down', { key: 'error.shuttingDown' });
   }
 }
 
 export class RateLimitedError extends AppError {
   constructor(retryAfterSec) {
-    super('rate limited', {
-      userMessage: `You're sending links too fast. Please wait ${retryAfterSec}s and try again.`,
-      retryAfterSec,
-    });
+    super('rate limited', { key: 'error.rateLimited', params: { seconds: retryAfterSec }, retryAfterSec });
   }
 }
 
 export class BusyError extends AppError {
-  constructor(userMessage = "I'm still working on your previous link. Please wait for it to finish.") {
-    super('user busy', { userMessage });
+  constructor() {
+    super('user busy', { key: 'error.busy' });
   }
 }
 
-export function userMessageFor(err) {
-  return err instanceof AppError ? err.userMessage : 'Something went wrong. Please try again later.';
+/** The message to show the user, in their language. */
+export function userMessageFor(err, lang = 'en') {
+  return err instanceof AppError ? t(lang, err.key, err.params) : t(lang, 'error.generic');
 }

@@ -1,3 +1,4 @@
+import { addNote, note } from '../i18n/index.js';
 import { httpGet } from '../engines/http.js';
 import { checkRedirect } from '../services/linkResolver.js';
 import { DownloadError, DownloadTimeoutError, NoMediaError, PrivateContentError } from '../errors/index.js';
@@ -243,7 +244,7 @@ async function downloadPlan(plan, text, dir, deps) {
   if (plan.photos.length === 0) throw new NoMediaError();
   const items = await downloadPhotos(plan.photos, dir, deps);
   if (items.length === 0) throw new NoMediaError();
-  if (plan.total > items.length) items.note = `${items.length} of ${plan.total} photos`;
+  if (plan.total > items.length) addNote(items, note('note.someOfPhotos', { n: items.length, total: plan.total }));
   if (text) items.text = text;
   return items;
 }

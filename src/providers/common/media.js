@@ -6,6 +6,7 @@ import { httpGet } from '../../engines/http.js';
 import { DownloadError, DownloadTimeoutError, MediaTooLargeError } from '../../errors/index.js';
 import { mkdir } from 'node:fs/promises';
 import { mapLimit } from '../../utils/mapLimit.js';
+import { note } from '../../i18n/index.js';
 
 const VIDEO_EXT = new Set(['.mp4', '.mov', '.m4v', '.webm', '.mkv']);
 const PHOTO_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp']);
@@ -201,6 +202,5 @@ export async function downloadVideoAdaptive(
   throw lastError;
 }
 
-/** Caption note when a smaller version was sent. */
-export const reducedNote = (height, maxBytes) =>
-  `smaller version (up to ${height}p): the best quality was over ${Math.round(maxBytes / (1024 * 1024))} MB`;
+/** Caption note when a smaller version was sent (translated when the caption is built). */
+export const reducedNote = (height, maxBytes) => note('note.reduced', { height, mb: Math.round(maxBytes / (1024 * 1024)) });

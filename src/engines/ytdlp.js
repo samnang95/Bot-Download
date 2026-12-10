@@ -122,10 +122,7 @@ export function classifyError(output, { maxBytes } = {}) {
     return new NoMediaError();
   }
   if (/rate-limit for accessing posts anonymously/i.test(s)) {
-    return new DownloadError('upstream rate limited', {
-      upstream: 429,
-      userMessage: 'Instagram is limiting downloads from this bot right now. Please try again in a few minutes.',
-    });
+    return new DownloadError('upstream rate limited', { upstream: 429, key: 'error.instagramRateLimited' });
   }
   if (/log ?in|cookies|registered users|This content isn't available|private video|Sign in/i.test(s)) {
     return new PrivateContentError();
@@ -134,10 +131,7 @@ export function classifyError(output, { maxBytes } = {}) {
   if (/Unsupported URL|No suitable extractor/i.test(s)) return new UnsupportedUrlError();
   // Facebook answers 404 to logged-out visitors for non-public or deleted posts.
   if (/HTTP Error 404|HTTP Error 410/i.test(s)) {
-    return new NoMediaError(
-      "That post doesn't exist for public visitors. It may be private (friends-only) or deleted. " +
-        'Open the link in a private/incognito browser window: if you can\'t see it there, I can\'t either.',
-    );
+    return new NoMediaError('error.notFound');
   }
   if (/HTTP Error 429|Too Many Requests/i.test(s)) {
     return new DownloadError('upstream rate limited', { upstream: 429 });
