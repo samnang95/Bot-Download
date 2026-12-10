@@ -62,7 +62,7 @@ for (const [url, platform, kind, id, short] of ok) {
 }
 
 const failing = [
-  ['https://www.youtube.com/watch?v=abc', 'unsupported_platform'],
+  ['https://vimeo.com/123456', 'unsupported_platform'],
   ['https://evil-instagram.com/p/abc/', 'unsupported_platform'],
   ['https://instagram.com.evil.com/p/abc/', 'unsupported_platform'],
   ['https://www.instagram.com/someuser/', 'unsupported_content'],

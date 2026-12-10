@@ -2,8 +2,8 @@
  * Every message the bot sends, in English (en) and Khmer (km).
  * {name} placeholders are filled in by t(). A key missing in km falls back to en.
  */
-const PLATFORMS = 'Facebook, TikTok, Instagram and X (Twitter)';
-const PLATFORMS_OR = 'Facebook, TikTok, Instagram or X (Twitter)';
+const PLATFORMS = 'Facebook, TikTok, Instagram, X (Twitter) and YouTube';
+const PLATFORMS_OR = 'Facebook, TikTok, Instagram, X (Twitter) or YouTube';
 
 export const en = {
   // errors
@@ -35,6 +35,8 @@ export const en = {
   'error.rateLimited': "You're sending links too fast. Please wait {seconds}s and try again.",
   'error.busy': "I'm still working on your previous link. Please wait for it to finish.",
   'error.instagramRateLimited': 'Instagram is limiting downloads from this bot right now. Please try again in a few minutes.',
+  'error.youtubeBotCheck':
+    "YouTube is asking this bot to sign in to prove it's not a bot, so I can't download right now. Please try again later.",
   'error.notAPost.instagram': 'That Instagram link is not a single post, reel or video. Send the link of one post (Share → Copy link).',
   'error.notAPost.tiktok': 'That TikTok link is not a single video or photo post. Send the link of one post (Share → Copy link).',
   'error.notAPost.x': 'That X link is not a single post. Send the link of one post (Share → Copy link).',
@@ -102,6 +104,9 @@ export const en = {
     'X (Twitter):\n' +
     '• Videos, GIFs and photos (full size), including t.co links.\n' +
     '• Sensitive (age-restricted) posts and protected accounts need a login.\n\n' +
+    'YouTube:\n' +
+    '• Videos and Shorts (including youtu.be links). The caption is the video title.\n' +
+    '• Age-restricted, private and members-only videos need a login.\n\n' +
     "The post's text is added as the caption.\n\n" +
     "What doesn't work:\n" +
     '• Private, friends-only and group posts, and stories (they need a login).\n' +
@@ -114,8 +119,8 @@ export const en = {
     '/quality - choose video quality (1080p, 720p, 480p, 360p)\n/language - English or Khmer',
 };
 
-const PLATFORMS_KM = 'Facebook, TikTok, Instagram និង X (Twitter)';
-const PLATFORMS_OR_KM = 'Facebook, TikTok, Instagram ឬ X (Twitter)';
+const PLATFORMS_KM = 'Facebook, TikTok, Instagram, X (Twitter) និង YouTube';
+const PLATFORMS_OR_KM = 'Facebook, TikTok, Instagram, X (Twitter) ឬ YouTube';
 const INCOGNITO_TIP_KM = 'គន្លឹះ៖ សូមបើកតំណនោះក្នុងផ្ទាំងកម្មវិធីរុករកឯកជន (incognito)។ បើអ្នកមើលមិនឃើញនៅទីនោះ ខ្ញុំក៏មើលមិនឃើញដែរ។';
 
 export const km = {
@@ -146,6 +151,7 @@ export const km = {
   'error.rateLimited': 'អ្នកកំពុងផ្ញើតំណលឿនពេក។ សូមរង់ចាំ {seconds} វិនាទី ហើយព្យាយាមម្តងទៀត។',
   'error.busy': 'ខ្ញុំនៅតែកំពុងដំណើរការតំណមុនរបស់អ្នក។ សូមរង់ចាំឲ្យវាបញ្ចប់សិន។',
   'error.instagramRateLimited': 'Instagram កំពុងកំណត់ការទាញយកពី bot នេះនៅពេលនេះ។ សូមព្យាយាមម្តងទៀតក្នុងរយៈពេលប៉ុន្មាននាទីទៀត។',
+  'error.youtubeBotCheck': 'YouTube កំពុងសុំឲ្យ bot នេះ login ដើម្បីបញ្ជាក់ថាវាមិនមែនជា bot ដូច្នេះខ្ញុំមិនអាចទាញយកបាននៅពេលនេះទេ។ សូមព្យាយាមម្តងទៀតនៅពេលក្រោយ។',
   'error.notAPost.instagram':
     'តំណ Instagram នោះមិនមែនជាប៉ុស្តិ៍ reel ឬវីដេអូតែមួយទេ។ សូមផ្ញើតំណនៃប៉ុស្តិ៍មួយ (Share → Copy link)។',
   'error.notAPost.tiktok': 'តំណ TikTok នោះមិនមែនជាវីដេអូ ឬប៉ុស្តិ៍រូបភាពតែមួយទេ។ សូមផ្ញើតំណនៃប៉ុស្តិ៍មួយ (Share → Copy link)។',
@@ -209,6 +215,9 @@ export const km = {
     'X (Twitter)៖\n' +
     '• វីដេអូ GIF និងរូបភាព (ទំហំពេញ) រួមទាំងតំណ t.co។\n' +
     '• ប៉ុស្តិ៍រសើប (កំណត់អាយុ) និងគណនីដែលការពារ ត្រូវការ login។\n\n' +
+    'YouTube៖\n' +
+    '• វីដេអូ និង Shorts (រួមទាំងតំណ youtu.be)។ ចំណងជើងគឺជាឈ្មោះវីដេអូ។\n' +
+    '• វីដេអូកំណត់អាយុ វីដេអូឯកជន និងវីដេអូសម្រាប់តែសមាជិក ត្រូវការ login។\n\n' +
     'អត្ថបទរបស់ប៉ុស្តិ៍ត្រូវបានបន្ថែមជាចំណងជើង។\n\n' +
     'អ្វីដែលមិនដំណើរការ៖\n' +
     '• ប៉ុស្តិ៍ឯកជន សម្រាប់តែមិត្តភក្តិ ប៉ុស្តិ៍ក្នុងក្រុម និង Story (ត្រូវការ login)។\n' +

@@ -3,17 +3,15 @@ import { createFacebookProvider } from './facebook.js';
 import { createInstagramProvider } from './instagram.js';
 import { createTikTokProvider } from './tiktok.js';
 import { createXProvider } from './x.js';
+import { createYouTubeProvider } from './youtube.js';
 
-/**
- * Provider registry. Only enabled platforms download; others are detected
- * but answered with "coming soon". Add a provider here to enable a platform.
- */
 export function createProviderRegistry({ config }) {
   const providers = new Map([
     ['facebook', createFacebookProvider({ config })],
     ['tiktok', createTikTokProvider({ config })],
     ['instagram', createInstagramProvider({ config })],
     ['x', createXProvider({ config })],
+    ['youtube', createYouTubeProvider({ config })],
   ]);
 
   return {

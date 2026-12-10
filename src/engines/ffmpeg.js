@@ -35,7 +35,8 @@ export async function transcodeToH264(input, output, { ffmpegPath = 'ffmpeg', ti
         '-hide_banner', '-loglevel', 'error', '-nostdin', '-y',
         '-i', input,
         '-map', '0:v:0', '-map', '0:a:0?',
-        '-vf', "scale='min(1280,iw)':'min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
+        // Up to 1080p (1920 on the long side), so a chosen 1080p quality is kept; the bitrate cap keeps the size.
+        '-vf', "scale='min(1920,iw)':'min(1920,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
         '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p',
         ...(maxKbps ? ['-maxrate', `${maxKbps}k`, '-bufsize', `${maxKbps * 2}k`] : []),
         '-c:a', 'aac', '-b:a', '128k',

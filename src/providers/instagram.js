@@ -7,11 +7,10 @@ import { downloadImages, downloadVideoAdaptive, reducedNote } from './common/med
 import { assemblePost, finishItems } from './common/post.js';
 
 const EXTRACTORS = ['Instagram'];
-const MAX_ITEMS = 20; // an Instagram carousel has at most 20 items
+const MAX_ITEMS = 20;
 const CDN_HOSTS = ['cdninstagram.com', 'fbcdn.net'];
 const POST_KINDS = new Set(['post', 'reel', 'video']);
 
-/** Only Instagram's image CDNs over https: the SSRF guard for image URLs (they come from page data). */
 export function isAllowedInstagramImage(raw) {
   try {
     const u = new URL(raw);
@@ -23,7 +22,6 @@ export function isAllowedInstagramImage(raw) {
   }
 }
 
-/** Canonical URL yt-dlp accepts for any post, reel or video. */
 export const canonicalInstagramUrl = (code) => `https://www.instagram.com/p/${code}/`;
 
 function tryParse(text) {
@@ -34,7 +32,6 @@ function tryParse(text) {
   }
 }
 
-/** Find the post object ("xig_polaris_media" → "if_not_gated_logged_out") anywhere in parsed JSON. */
 export function findPostMedia(root) {
   const found = [];
   const stack = [root];
@@ -49,11 +46,6 @@ export function findPostMedia(root) {
   return found;
 }
 
-/**
- * Read the post data from the pages yt-dlp saved with --write-pages: the logged-out API
- * answer (JSON), or the JSON embedded in the post page (yt-dlp's fallback).
- * Returns the post object for `code` (or the only post found), or null.
- */
 export async function readPostMedia(pagesDir, code) {
   const files = await readdir(pagesDir).catch(() => []);
   const found = [];
@@ -69,7 +61,6 @@ export async function readPostMedia(pagesDir, code) {
   return found.find((m) => m.code === code) ?? (found.length === 1 ? found[0] : null);
 }
 
-/** Size an image candidate: known width x height, or the size in its URL ("p1080x1080"), or Infinity for the original. */
 function candidateScore(c) {
   if (c.width && c.height) return c.width * c.height;
   let stp = '';
@@ -82,12 +73,10 @@ function candidateScore(c) {
   return m ? Number(m[1]) * Number(m[2]) : Infinity;
 }
 
-/** The largest uncropped, allowed image URL of one post item, or null. */
 export function bestImageUrl(node) {
   const cands = (node?.image_versions2?.candidates ?? []).filter(
     (c) => typeof c?.url === 'string' && isAllowedInstagramImage(c.url),
   );
-  // "c0.240.1440.1440a_..." = cropped to a square for the grid; keep the full picture when possible.
   const cropped = (c) => /^c\d/.test(new URL(c.url).searchParams.get('stp') ?? '');
   const pool = cands.some((c) => !cropped(c)) ? cands.filter((c) => !cropped(c)) : cands;
   const best = pool.sort((a, b) => candidateScore(b) - candidateScore(a))[0];
@@ -95,7 +84,6 @@ export function bestImageUrl(node) {
   return typeof node?.display_uri === 'string' && isAllowedInstagramImage(node.display_uri) ? node.display_uri : null;
 }
 
-/** The post's items in order: [{ type: 'video' | 'photo', key (the item's code), url? }]. */
 export function postItems(media) {
   const nodes = media?.carousel_media?.length ? media.carousel_media : [media];
   return nodes
@@ -105,16 +93,9 @@ export function postItems(media) {
       const isVideo = Number(n.media_type) === 2 || (n.video_versions?.length ?? 0) > 0;
       return isVideo ? { type: 'video', key: n.code } : { type: 'photo', key: n.code, url: bestImageUrl(n) };
     })
-    .map((slot, i) => (slot.key ? slot : { ...slot, key: `item${i}` })); // never two photos with no key
+    .map((slot, i) => (slot.key ? slot : { ...slot, key: `item${i}` }));
 }
 
-/**
- * Instagram provider (public posts only, no login):
- * - reels and videos: yt-dlp (your chosen quality, smaller version if too large)
- * - photos and carousels (photos + videos, up to 20): photos read from the post data
- *   yt-dlp downloads, kept in the post's order
- * The post text is returned as items.text for the caption.
- */
 export function createInstagramProvider({
   config,
   resolveShortLink = defaultResolve,
@@ -124,15 +105,11 @@ export function createInstagramProvider({
   return {
     id: 'instagram',
     name: 'Instagram',
-
-    /** options.maxHeight: the user's chosen video quality. */
     async fetch(detection, dir, options = {}) {
       const resolved = await resolveShortLink(detection);
       if (!POST_KINDS.has(resolved.kind)) throw new NoMediaError(NOT_A_POST);
-
       const pagesDir = path.join(dir, 'pages');
       await mkdir(pagesDir, { recursive: true });
-
       let result = null;
       let downloadError = null;
       try {
@@ -140,7 +117,7 @@ export function createInstagramProvider({
           extractors: EXTRACTORS,
           maxHeight: options.maxHeight,
           maxItems: MAX_ITEMS,
-          skipNoFormats: true, // photos have no video: skip them in yt-dlp, we fetch them below
+          skipNoFormats: true,
           writePages: true,
           cwd: pagesDir,
         });
@@ -151,7 +128,6 @@ export function createInstagramProvider({
       const videos = result?.items ?? [];
       const media = await readPostMedia(pagesDir, resolved.id);
       if (!media) {
-        // No post data (unexpected): send whatever videos yt-dlp got.
         if (downloadError) throw downloadError;
         if (videos.length === 0) throw new NoMediaError();
         return finishItems([...videos], { text: result?.description, reducedNote: noteFor(result, config) });
@@ -162,8 +138,7 @@ export function createInstagramProvider({
         slots,
         videos,
         downloadError,
-        fetchPhotos: (photoSlots) =>
-          downloadImages(
+        fetchPhotos: (photoSlots) => downloadImages(
             photoSlots.map((s) => ({ url: s.url, key: s.key })),
             dir,
             { isAllowed: isAllowedInstagramImage, get, headers: { Referer: 'https://www.instagram.com/' }, ffmpegPath: config.ffmpegPath },
@@ -175,5 +150,4 @@ export function createInstagramProvider({
 }
 
 const noteFor = (result, config) => (result?.reduced ? reducedNote(result.height, config.maxFileSizeBytes) : undefined);
-
-const NOT_A_POST = 'error.notAPost.instagram'; // message key
+const NOT_A_POST = 'error.notAPost.instagram';

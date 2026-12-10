@@ -85,7 +85,12 @@ test('parseDescription reads the JSON-encoded description line', () => {
 });
 
 test('format selector keeps known sizes under the limit (unknown sizes allowed)', () => {
-  assert.equal(formatSelector(1000), 'bv*[filesize<?900][filesize_approx<?900]+ba/b[filesize<?1000][filesize_approx<?1000]');
+  assert.equal(
+    formatSelector(1000),
+    'bv*[filesize<?800][filesize_approx<?800]+ba[filesize<?200][filesize_approx<?200]/' +
+      'bv*[filesize<?600][filesize_approx<?600]+ba[filesize<?400][filesize_approx<?400]/' +
+      'b[filesize<?1000][filesize_approx<?1000]',
+  );
   assert.ok(classifyError('ERROR: [facebook] 1: Requested format is not available', { maxBytes: 1 }) instanceof MediaTooLargeError);
 });
 

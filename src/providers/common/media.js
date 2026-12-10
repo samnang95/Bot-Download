@@ -1,6 +1,6 @@
 import { readdir, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { buildDownloadArgs, parseDescription, parseOutputFiles, runYtDlp } from '../../engines/ytdlp.js';
+import { buildDownloadArgs, parseDescription, parseOutputFiles, parseTitle, runYtDlp } from '../../engines/ytdlp.js';
 import { probeVideo, transcodeToH264, convertToJpeg } from '../../engines/ffmpeg.js';
 import { httpGet } from '../../engines/http.js';
 import { DownloadError, DownloadTimeoutError, MediaTooLargeError } from '../../errors/index.js';
@@ -16,17 +16,27 @@ const CONCURRENCY = 4;
 
 /**
  * Download with yt-dlp into dir and prepare every file for Telegram.
- * Returns { items, stdout, description } (items may be empty, e.g. audio-only results).
+ * Returns { items, stdout, description, title } (items may be empty, e.g. audio-only results).
  * opts: extractors (required), sort, writePages, cwd, maxItems, skipNoFormats, noPlaylist.
  */
 export async function downloadWithYtDlp(
   url,
   dir,
   config,
-  { extractors, sort, writePages = false, cwd, maxItems, skipNoFormats, noPlaylist } = {},
+  { extractors, sort, writePages = false, cwd, maxItems, skipNoFormats, noPlaylist, directOnly } = {},
 ) {
   const { stdout, tooLarge } = await runYtDlp(
-    buildDownloadArgs(url, { outDir: dir, maxBytes: config.maxFileSizeBytes, extractors, sort, writePages, maxItems, skipNoFormats, noPlaylist }),
+    buildDownloadArgs(url, {
+      outDir: dir,
+      maxBytes: config.maxFileSizeBytes,
+      extractors,
+      sort,
+      writePages,
+      maxItems,
+      skipNoFormats,
+      noPlaylist,
+      directOnly,
+    }),
     { binary: config.ytdlpPath, timeoutMs: config.downloadTimeoutMs, maxBytes: config.maxFileSizeBytes, cwd, allowNoFormats: skipNoFormats },
   );
   let skipped = tooLarge ?? null;
@@ -44,7 +54,7 @@ export async function downloadWithYtDlp(
   }
   // Nothing fit: too large (the caller may try a smaller version).
   if (skipped && items.length === 0) throw skipped;
-  return { items, stdout, description: parseDescription(stdout), skippedTooLarge: Boolean(skipped) };
+  return { items, stdout, description: parseDescription(stdout), title: parseTitle(stdout), skippedTooLarge: Boolean(skipped) };
 }
 
 /**
@@ -76,6 +86,8 @@ export async function prepareFile(file, dir, config) {
   const tools = { ffprobePath: config.ffprobePath };
   let info = await probeVideo(file, tools);
   if (!info) return null;
+  // The downloaded quality (short side, e.g. 720 for 1280x720), before any re-encoding shrinks it.
+  const sourceRes = Math.min(info.width || Infinity, info.height || Infinity);
 
   let finalPath = file;
   if (info.codec !== 'h264' || ext !== '.mp4') {
@@ -88,6 +100,7 @@ export async function prepareFile(file, dir, config) {
 
   const { size } = await stat(finalPath);
   const item = { type: 'video', path: finalPath, size, width: info.width, height: info.height, duration: info.duration };
+  if (Number.isFinite(sourceRes)) item.sourceRes = sourceRes;
   try {
     return checkSize(item, config.maxFileSizeBytes);
   } catch (err) {
@@ -151,10 +164,10 @@ const AUDIO_KBPS = 160; // room left for the audio track
 
 /**
  * yt-dlp -S sort: best up to `height`, preferring H.264/AAC (Telegram plays it without
- * re-encoding). capKbps: prefer the best video bitrate at or under it (used to fit a size limit).
+ * re-encoding) and stereo audio (surround tracks are several times bigger). capKbps: prefer the best video bitrate at or under it (used to fit a size limit).
  */
 export const videoSort = (height, capKbps) =>
-  [`res:${height}`, capKbps && `tbr:${capKbps}`, 'vcodec:h264', 'acodec:aac', 'ext:mp4:m4a'].filter(Boolean).join(',');
+  [`res:${height}`, capKbps && `tbr:${capKbps}`, 'vcodec:h264', 'acodec:aac', 'channels:2', 'ext:mp4:m4a'].filter(Boolean).join(',');
 
 /** Highest video bitrate (kbps) that keeps a video of `duration` seconds under maxBytes (with 10% margin). */
 export function bitrateCap(duration, maxBytes) {

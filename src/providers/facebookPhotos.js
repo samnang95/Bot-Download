@@ -5,14 +5,10 @@ import { DownloadError, DownloadTimeoutError, NoMediaError, PrivateContentError 
 import { mapLimit } from '../utils/mapLimit.js';
 import { downloadImages } from './common/media.js';
 
-export const MAX_PHOTOS = 30; // sent as up to 3 Telegram albums of 10
+export const MAX_PHOTOS = 30;
 const MAX_PAGE_BYTES = 4 * 1024 * 1024;
-const FULL_SIZE_MIN = 1000; // px on the long side; smaller candidates get upgraded via the photo page
+const FULL_SIZE_MIN = 1000;
 
-/**
- * Only Facebook's own image CDN, over https.
- * This is the SSRF guard for image downloads: URLs come from page content.
- */
 export function isAllowedImageUrl(raw) {
   try {
     const u = new URL(raw);
@@ -22,13 +18,9 @@ export function isAllowedImageUrl(raw) {
   }
 }
 
-// Post photos live under t39.30808-6; profile pictures under t39.30808-1.
 const isPostPhoto = (uri) => /\/t39\.30808-6\//.test(uri);
-// Same photo at different sizes keeps the same file name, e.g. "934514514_1945785723259364_6976450253117451040_n".
 export const photoKeyOf = (uri) => uri.match(/\/(\d+_\d+_\d+_[a-z])\.\w+/)?.[1] ?? uri.split('?')[0];
 const longSide = (p) => Math.max(p.width, p.height);
-
-/** Parse the JSON object that starts at `start` (a "{"). Returns { obj, end } or null. */
 function readJsonObject(html, start) {
   let depth = 0;
   let inString = false;
@@ -50,12 +42,6 @@ function readJsonObject(html, start) {
   return null;
 }
 
-/**
- * In Facebook's page data a photo looks like
- *   {"__typename":"Photo","image":{...},"viewer_image":{...},"__isMedia":"Photo",...,"id":"<fbid>"}
- * (or "__isNode":"Photo"), so the photo's real ID (fbid) is the first "id" after its image objects.
- * Only objects typed as Photo get an fbid; video thumbnails never do.
- */
 const FBID_AFTER = /^[^]{0,1500}?"__is(?:Media|Node)":"Photo"[^]{0,300}?"id":"(\d+)"/;
 
 function collect(html, key) {
@@ -70,11 +56,6 @@ function collect(html, key) {
   return out;
 }
 
-/**
- * Find the photos in a page's HTML, one entry per photo (best quality seen), in page order.
- * Sources: "viewer_image" (full size), "image" (post photos only), og:image (preview).
- * Each entry: { key, fbid, url, width, height } (fbid null and width/height 0 when unknown).
- */
 export function extractPhotoUrls(html) {
   const candidates = [...collect(html, 'viewer_image'), ...collect(html, 'image')];
   const og = readMeta(html, 'og:image');
@@ -92,14 +73,12 @@ export function extractPhotoUrls(html) {
   return [...byKey.values()];
 }
 
-/** How many photos the post says it has, and the token of its photo set (album). */
 export function readPostInfo(html) {
   const counts = [...html.matchAll(/"\w*subattachments":\{"count":(\d+)/g)].map((m) => Number(m[1]));
   const token = html.match(/"mediaset_token":"([\w.-]+)"/)?.[1] ?? null;
   return { total: counts.length ? Math.max(...counts) : 0, setToken: token };
 }
 
-/** Photo IDs linked from a photo set page, in order. */
 export function extractSetPhotoIds(html) {
   return [...new Set([...html.matchAll(/photo(?:\.php)?\\?\/\?fbid=(\d+)/g)].map((m) => m[1]))];
 }
@@ -120,12 +99,10 @@ function readMeta(html, property) {
   return raw === undefined ? null : decodeEntities(raw);
 }
 
-/** The post's text as Facebook shows it in link previews (may be shortened). */
 export function readPostText(html) {
   return readMeta(html, 'og:description')?.trim() || null;
 }
 
-/** Wrap httpGet so every request also respects one overall deadline for the whole job. */
 function withBudget(get, budgetMs) {
   const until = Date.now() + budgetMs;
   return (url, opts = {}) => {
@@ -135,7 +112,6 @@ function withBudget(get, budgetMs) {
   };
 }
 
-/** Load a Facebook page (logged out), following redirects only within Facebook. */
 export async function fetchPostPage(url, { maxHops = 5, get = httpGet } = {}) {
   let current = url;
   for (let hop = 0; hop <= maxHops; hop++) {
@@ -159,7 +135,6 @@ export async function fetchPostPage(url, { maxHops = 5, get = httpGet } = {}) {
   throw new DownloadError('too many redirects');
 }
 
-/** Full-size version of one photo from its own public photo page; null if unavailable. */
 async function fetchFullSize(fbid, deps) {
   try {
     const html = await fetchPostPage(`https://www.facebook.com/photo.php?fbid=${fbid}`, deps);
@@ -167,27 +142,22 @@ async function fetchFullSize(fbid, deps) {
     return photos.find((p) => p.fbid === fbid) ?? (photos.length === 1 ? photos[0] : null);
   } catch (err) {
     if (err instanceof DownloadTimeoutError) throw err;
-    return null; // keep the smaller version we already have
+    return null;
   }
 }
 
 const setUrl = (token) => `https://www.facebook.com/media/set/?set=${encodeURIComponent(token)}&type=3`;
-
-/** Add the photos of a set (album) page to slots, after the ones already there. */
 function addSetPhotos(slots, setHtml) {
   const setPhotos = new Map(extractPhotoUrls(setHtml).filter((p) => p.fbid).map((p) => [p.fbid, p]));
   for (const fbid of extractSetPhotoIds(setHtml)) {
     if (!slots.some((s) => s.fbid === fbid)) slots.push({ fbid, photo: setPhotos.get(fbid) ?? null });
   }
-  // Photos typed on the page but not linked (rare): keep them too.
   for (const [fbid, photo] of setPhotos) if (!slots.some((s) => s.fbid === fbid)) slots.push({ fbid, photo });
 }
 
-const CONCURRENCY = 4; // parallel requests to Facebook per job: fast, but polite
+const CONCURRENCY = 4;
 
 export { mapLimit };
-
-/** Pick the best available version of each slot, upgrading small ones from their photo page. */
 async function finalizeSlots(slots, deps) {
   const photos = await mapLimit(slots.slice(0, MAX_PHOTOS), CONCURRENCY, async (slot) => {
     const photo = slot.photo;
@@ -197,15 +167,6 @@ async function finalizeSlots(slots, deps) {
   return photos.filter(Boolean);
 }
 
-/**
- * Work out which photos of a post to send, best quality available:
- * - photos found on the post page, in order
- * - if the post has more photos than shown, the rest from its photo set page
- * - small versions are upgraded from each photo's own page
- * typedOnly: keep only objects Facebook marks as Photo (used when the post also has a video,
- * so its thumbnail is never sent as a photo).
- * Returns { photos, total }.
- */
 export async function planPhotos(postHtml, deps = {}, { typedOnly = false } = {}) {
   let found = extractPhotoUrls(postHtml);
   if (typedOnly) found = found.filter((p) => p.fbid);
@@ -217,25 +178,17 @@ export async function planPhotos(postHtml, deps = {}, { typedOnly = false } = {}
       addSetPhotos(slots, await fetchPostPage(setUrl(setToken), deps));
     } catch (err) {
       if (err instanceof DownloadTimeoutError) throw err;
-      // The set page is optional: send what we have.
     }
   }
 
   return { photos: await finalizeSlots(slots, deps), total: Math.max(total, slots.length) };
 }
 
-/**
- * Facebook sometimes serves logged-out visitors a lighter page: fewer photos, or only the
- * og:image preview without any photo data (so no photo has an fbid).
- * Small photos that DO have an fbid were already upgraded via their photo pages; a retry
- * can't make them bigger, so they don't count.
- */
 function looksIncomplete({ photos, total }) {
   if (photos.length === 0 || photos.length < Math.min(total, MAX_PHOTOS)) return true;
   return photos.every((p) => !p.fbid);
 }
 
-/** Download photos into dir (only from fbcdn.net). Returns [{ type: 'photo', path, size }]. */
 export function downloadPhotos(photos, dir, { get = httpGet, ffmpegPath } = {}) {
   return downloadImages(photos, dir, { isAllowed: isAllowedImageUrl, get, ffmpegPath });
 }
@@ -249,26 +202,18 @@ async function downloadPlan(plan, text, dir, deps) {
   return items;
 }
 
-/**
- * Public photos of a Facebook post, downloaded into dir.
- * Returns the items array, with optional items.text (post text) and items.note ("10 of 15 photos").
- * options.typedOnly: see planPhotos.
- */
 export async function fetchFacebookPhotos(postUrl, dir, { budgetMs = 120_000, get = httpGet, typedOnly = false, ...rest } = {}) {
   const deps = { ...rest, get: withBudget(get, budgetMs) };
   let html;
   try {
     html = await fetchPostPage(postUrl, deps);
   } catch (err) {
-    // Facebook randomly shows logged-out visitors a login wall even for public posts.
     if (!(err instanceof PrivateContentError)) throw err;
     html = await fetchPostPage(postUrl, deps);
   }
   let plan = await planPhotos(html, deps, { typedOnly });
 
-  // With a video already found (typedOnly), photos are optional: don't spend a retry on them.
   if (!typedOnly && looksIncomplete(plan)) {
-    // One retry: a second request often gets the full page.
     try {
       const html2 = await fetchPostPage(postUrl, deps);
       const plan2 = await planPhotos(html2, deps, { typedOnly });
@@ -280,7 +225,6 @@ export async function fetchFacebookPhotos(postUrl, dir, { budgetMs = 120_000, ge
   return downloadPlan(plan, readPostText(html), dir, deps);
 }
 
-/** All photos of a public album (/media/set/?set=...), up to MAX_PHOTOS. */
 export async function fetchFacebookAlbum(albumUrl, dir, { budgetMs = 120_000, get = httpGet, ...rest } = {}) {
   const deps = { ...rest, get: withBudget(get, budgetMs) };
   const html = await fetchPostPage(albumUrl, deps);

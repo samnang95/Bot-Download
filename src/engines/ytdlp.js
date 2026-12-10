@@ -15,6 +15,8 @@ export { childEnv } from './process.js';
 
 const FILE_MARKER = 'TBOT_FILE:';
 const DESC_MARKER = 'TBOT_DESC:';
+const TITLE_MARKER = 'TBOT_TITLE:';
+const DIMS_MARKER = 'TBOT_DIMS:';
 const DURATION_MARKER = 'TBOT_DUR:';
 
 /**
@@ -31,7 +33,17 @@ export const DEFAULT_SORT = 'res:720,vcodec:h264,acodec:aac,ext:mp4:m4a';
  */
 export function buildDownloadArgs(
   url,
-  { outDir, maxBytes, extractors, maxItems = 4, sort = DEFAULT_SORT, writePages = false, skipNoFormats = false, noPlaylist = false },
+  {
+    outDir,
+    maxBytes,
+    extractors,
+    maxItems = 4,
+    sort = DEFAULT_SORT,
+    writePages = false,
+    skipNoFormats = false,
+    noPlaylist = false,
+    directOnly = false,
+  },
 ) {
   return [
     '--ignore-config', // don't pick up a user/system config with cookies etc.
@@ -50,7 +62,7 @@ export function buildDownloadArgs(
     '--downloader', 'native', // native downloader enforces --max-filesize
     '--concurrent-fragments', '4', // streamed (HLS/DASH) videos come in small pieces: fetch 4 at a time
     // Best quality up to 720p, preferring H.264/AAC (what Telegram plays everywhere).
-    '-f', formatSelector(maxBytes),
+    '-f', formatSelector(maxBytes, { directOnly }),
     '-S', sort,
     ...(writePages ? ['--write-pages'] : []),
     // Skip items without video (e.g. photos in an Instagram carousel) instead of failing.
@@ -59,8 +71,10 @@ export function buildDownloadArgs(
     '--max-filesize', String(maxBytes),
     '-o', path.join(outDir, '%(id).80s.%(ext)s'),
     '--print', `video:${DURATION_MARKER}%(duration)s`, // printed before downloading: used to fit a size limit
+    '--print', `video:${DIMS_MARKER}%(formats.:.width)j %(formats.:.height)j`, // sizes of every available format
     '--print', `after_move:${FILE_MARKER}%(filepath)s`,
     '--print', `after_move:${DESC_MARKER}%(description)+j`, // JSON string (raw UTF-8): stays on one line
+    '--print', `after_move:${TITLE_MARKER}%(title)+j`,
     // --print implies --quiet, which hides "File is larger than max-filesize": we need that message.
     '--no-quiet',
     '--',
@@ -71,12 +85,20 @@ export function buildDownloadArgs(
 /**
  * Pick formats that fit under maxBytes when the site reports sizes (most do).
  * "<?" lets formats with unknown size through; their size is checked after download.
- * Video gets 90% of the budget, leaving room for the audio track.
+ * The budget is split between video and audio, trying a big video share first and then a
+ * bigger audio share: on long videos the best audio alone can be tens of MB, while a
+ * lower-bitrate audio track still leaves room for the picture.
+ * directOnly: only plain file downloads (no HLS streams). YouTube lists exact sizes for
+ * those, so a too-large video is ruled out before anything is downloaded; its streams have
+ * no size and could be hundreds of MB.
  */
-export function formatSelector(maxBytes) {
-  const v = Math.floor(maxBytes * 0.9);
-  const fits = (n) => `[filesize<?${n}][filesize_approx<?${n}]`;
-  return `bv*${fits(v)}+ba/b${fits(maxBytes)}`;
+export function formatSelector(maxBytes, { directOnly = false } = {}) {
+  const direct = directOnly ? '[protocol^=http]' : '';
+  const fits = (share) => {
+    const n = Math.floor(maxBytes * share);
+    return `${direct}[filesize<?${n}][filesize_approx<?${n}]`;
+  };
+  return [`bv*${fits(0.8)}+ba${fits(0.2)}`, `bv*${fits(0.6)}+ba${fits(0.4)}`, `b${fits(1)}`].join('/');
 }
 
 /** Video duration in seconds printed by yt-dlp, or null if unknown. */
@@ -93,10 +115,38 @@ export function parseDuration(stdout = '') {
 /** Final file paths printed by yt-dlp, restricted to files inside outDir. */
 /** The video's description (post text) printed by yt-dlp, or null. */
 export function parseDescription(stdout) {
-  const line = stdout.split('\n').find((l) => l.startsWith(DESC_MARKER));
+  return parseMarker(stdout, DESC_MARKER);
+}
+
+/**
+ * The best quality the site offers for the (first) video: the largest short side among its
+ * formats (720 for 1280x720 or 720x1280), or null if unknown.
+ */
+export function parseBestRes(stdout = '') {
+  const line = stdout.split('\n').find((l) => l.startsWith(DIMS_MARKER));
+  const m = line?.slice(DIMS_MARKER.length).match(/^(\[[^\]]*\]) (\[[^\]]*\])$/);
+  if (!m) return null;
+  let widths, heights;
+  try {
+    [widths, heights] = [JSON.parse(m[1]), JSON.parse(m[2])];
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(widths) || widths.length !== heights.length) return null;
+  const sides = widths.map((w, i) => Math.min(w, heights[i])).filter((n) => Number.isFinite(n) && n > 0);
+  return sides.length ? Math.max(...sides) : null;
+}
+
+/** The video's title printed by yt-dlp, or null. */
+export function parseTitle(stdout) {
+  return parseMarker(stdout, TITLE_MARKER);
+}
+
+function parseMarker(stdout = '', marker) {
+  const line = stdout.split('\n').find((l) => l.startsWith(marker));
   if (!line) return null;
   try {
-    const value = JSON.parse(line.slice(DESC_MARKER.length));
+    const value = JSON.parse(line.slice(marker.length));
     return typeof value === 'string' && value.trim() ? value.trim() : null;
   } catch {
     return null;
@@ -117,14 +167,18 @@ export function classifyError(output, { maxBytes } = {}) {
   const s = output || '';
   // "Requested format is not available": with our selector, only size can rule every format out.
   if (/larger than max-filesize|Requested format is not available/i.test(s)) return new MediaTooLargeError(maxBytes);
-  if (/does not pass filter \(!is_live\)|is_live/i.test(s)) return new LiveStreamError();
+  if (/does not pass filter \(!is_live\)|is_live|live event will begin|Premieres in/i.test(s)) return new LiveStreamError();
+  // YouTube's anti-bot check for logged-out visitors (not about this video).
+  if (/confirm you.re not a bot/i.test(s)) {
+    return new DownloadError('upstream bot check', { upstream: 'bot-check', key: 'error.youtubeBotCheck' });
+  }
   if (/No video found|No video formats found|There's no video in this|does not contain any video/i.test(s)) {
     return new NoMediaError();
   }
   if (/rate-limit for accessing posts anonymously/i.test(s)) {
     return new DownloadError('upstream rate limited', { upstream: 429, key: 'error.instagramRateLimited' });
   }
-  if (/log ?in|cookies|registered users|This content isn't available|private video|Sign in/i.test(s)) {
+  if (/log ?in|cookies|registered users|This content isn't available|private video|Sign in|members-only|Join this channel/i.test(s)) {
     return new PrivateContentError();
   }
   if (/IP address is blocked|not available in your (country|region)|geo.?restrict/i.test(s)) return new RegionBlockedError();

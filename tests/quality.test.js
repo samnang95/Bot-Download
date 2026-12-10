@@ -125,8 +125,8 @@ test('bitrate cap and default sort', () => {
   // 8 MB over 55 s: about 1098 kbps total, minus audio
   assert.equal(bitrateCap(55, 8 * 1024 * 1024), 938);
   assert.equal(bitrateCap(10_000, 1024), 100); // never below a floor
-  assert.equal(videoSort(720), 'res:720,vcodec:h264,acodec:aac,ext:mp4:m4a');
-  assert.equal(videoSort(480, 900), 'res:480,tbr:900,vcodec:h264,acodec:aac,ext:mp4:m4a');
+  assert.equal(videoSort(720), 'res:720,vcodec:h264,acodec:aac,channels:2,ext:mp4:m4a');
+  assert.equal(videoSort(480, 900), 'res:480,tbr:900,vcodec:h264,acodec:aac,channels:2,ext:mp4:m4a');
 });
 
 test('output files: printed paths plus finished videos in the folder (never parts or temp files)', async () => {

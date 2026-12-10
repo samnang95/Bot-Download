@@ -74,6 +74,18 @@ export const PLATFORMS = [
     ],
   },
   {
+    id: 'youtube',
+    name: 'YouTube',
+    domains: ['youtube.com', 'youtu.be', 'youtube-nocookie.com'],
+    rules: [
+      { host: 'youtu.be', kind: 'video', re: /^\/([\w-]{11})\/?$/ },
+      { kind: 'video', re: /^\/watch\/?$/, param: 'v', idRe: /^[\w-]{11}$/ },
+      { kind: 'short', re: /^\/shorts\/([\w-]{11})\/?$/ },
+      // /live/{id} is a stream (or its replay): live ones are refused when downloading
+      { kind: 'video', re: /^\/(?:live|embed|v|e)\/([\w-]{11})\/?$/ },
+    ],
+  },
+  {
     id: 'linkedin',
     name: 'LinkedIn',
     domains: ['linkedin.com', 'lnkd.in'],
@@ -121,6 +133,7 @@ export function detectPlatform(input) {
 
     const id = rule.param ? url.searchParams.get(rule.param) : m[1];
     if (!id) continue; // e.g. /watch without ?v=
+    if (rule.idRe && !rule.idRe.test(id)) continue;
 
     return {
       ok: true,
