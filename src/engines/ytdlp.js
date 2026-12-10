@@ -224,6 +224,8 @@ export function classifyError(output, { maxBytes } = {}) {
   if (/confirm you.re not a bot/i.test(s)) {
     return new DownloadError('upstream bot check', { upstream: 'bot-check', key: 'error.youtubeBotCheck' });
   }
+  // Copy-protected video (some Vimeo videos): it can't be saved.
+  if (/DRM protected/i.test(s)) return new NoMediaError('error.drm');
   if (/No video found|No video formats found|There's no video in this|does not contain any video/i.test(s)) {
     return new NoMediaError();
   }

@@ -2,8 +2,10 @@
  * Every message the bot sends, in English (en) and Khmer (km).
  * {name} placeholders are filled in by t(). A key missing in km falls back to en.
  */
-const PLATFORMS = 'Facebook, TikTok, Instagram, X (Twitter), YouTube, Pinterest, Threads, LinkedIn, Snapchat and Tumblr';
-const PLATFORMS_OR = 'Facebook, TikTok, Instagram, X (Twitter), YouTube, Pinterest, Threads, LinkedIn, Snapchat or Tumblr';
+const PLATFORMS =
+  'Facebook, TikTok, Instagram, X (Twitter), YouTube, Pinterest, Threads, LinkedIn, Snapchat, Tumblr, Vimeo, Dailymotion, Twitch, Kick, Rumble, Streamable, VK, 9GAG, Imgur, SoundCloud and Mixcloud';
+const PLATFORMS_OR =
+  'Facebook, TikTok, Instagram, X (Twitter), YouTube, Pinterest, Threads, LinkedIn, Snapchat, Tumblr, Vimeo, Dailymotion, Twitch, Kick, Rumble, Streamable, VK, 9GAG, Imgur, SoundCloud or Mixcloud';
 
 export const en = {
   // errors
@@ -43,6 +45,7 @@ export const en = {
   'error.notAPost.x': 'That X link is not a single post. Send the link of one post (Share → Copy link).',
   'error.notAPost.pinterest': 'That Pinterest link is not a single pin. Send the link of one pin (Share → Copy link). Boards and profiles are not supported.',
   'error.textOnly': 'That post has only text: there is no photo or video to save.',
+  'error.drm': 'That video is copy-protected (DRM), so it can\'t be saved.',
   'error.reddit.login': "Reddit only shows posts to logged-in visitors, so I can't save this one. (Bot owner: add Reddit cookies, see /cookies.)",
   'error.reddit.noMedia': "That Reddit post has no video, photo or GIF I can save. Text posts and links to other websites aren't supported.",
   'cookies.title': '🔐 Logins (used only when a download fails without one):',
@@ -151,6 +154,15 @@ export const en = {
     '• Photos, GIFs and videos (reblogs included).\n\n' +
     'Reddit:\n' +
     "• Videos, photos, galleries and GIFs: only with the bot owner's login (Reddit hides posts from logged-out visitors).\n\n" +
+    'Other video sites:\n' +
+    '• Vimeo, Dailymotion, Rumble, Streamable and VK videos.\n' +
+    '• Twitch and Kick: clips and past broadcasts (not live channels).\n' +
+    '• 9GAG: videos, GIFs and photos.\n' +
+    '• Copy-protected (DRM) videos cannot be saved.\n\n' +
+    'Imgur:\n' +
+    '• Photos, GIFs and videos, and albums (up to 20 items).\n\n' +
+    'SoundCloud and Mixcloud:\n' +
+    '• Tracks and mixes, sent as MP3 (with title and cover; long mixes at a lower bitrate).\n\n' +
     "The post's text is added as the caption.\n\n" +
     "What doesn't work:\n" +
     '• Private, friends-only and group posts, and stories (they need a login).\n' +
@@ -163,8 +175,10 @@ export const en = {
     '/quality - choose video quality (1080p, 720p, 480p, 360p)\n/language - English or Khmer',
 };
 
-const PLATFORMS_KM = 'Facebook, TikTok, Instagram, X (Twitter), YouTube, Pinterest, Threads, LinkedIn, Snapchat និង Tumblr';
-const PLATFORMS_OR_KM = 'Facebook, TikTok, Instagram, X (Twitter), YouTube, Pinterest, Threads, LinkedIn, Snapchat ឬ Tumblr';
+const PLATFORMS_KM =
+  'Facebook, TikTok, Instagram, X (Twitter), YouTube, Pinterest, Threads, LinkedIn, Snapchat, Tumblr, Vimeo, Dailymotion, Twitch, Kick, Rumble, Streamable, VK, 9GAG, Imgur, SoundCloud និង Mixcloud';
+const PLATFORMS_OR_KM =
+  'Facebook, TikTok, Instagram, X (Twitter), YouTube, Pinterest, Threads, LinkedIn, Snapchat, Tumblr, Vimeo, Dailymotion, Twitch, Kick, Rumble, Streamable, VK, 9GAG, Imgur, SoundCloud ឬ Mixcloud';
 const INCOGNITO_TIP_KM = 'គន្លឹះ៖ សូមបើកតំណនោះក្នុងផ្ទាំងកម្មវិធីរុករកឯកជន (incognito)។ បើអ្នកមើលមិនឃើញនៅទីនោះ ខ្ញុំក៏មើលមិនឃើញដែរ។';
 
 export const km = {
@@ -203,6 +217,7 @@ export const km = {
   'error.notAPost.x': 'តំណ X នោះមិនមែនជាប៉ុស្តិ៍តែមួយទេ។ សូមផ្ញើតំណនៃប៉ុស្តិ៍មួយ (Share → Copy link)។',
   'error.notAPost.pinterest': 'តំណ Pinterest នោះមិនមែនជា pin តែមួយទេ។ សូមផ្ញើតំណនៃ pin មួយ (Share → Copy link)។ មិនគាំទ្រ board និង profile ទេ។',
   'error.textOnly': 'ប៉ុស្តិ៍នោះមានតែអត្ថបទ៖ គ្មានរូបភាព ឬវីដេអូដើម្បីរក្សាទុកទេ។',
+  'error.drm': 'វីដេអូនោះត្រូវបានការពារ (DRM) ដូច្នេះមិនអាចរក្សាទុកបានទេ។',
   'error.reddit.login': 'Reddit បង្ហាញប៉ុស្តិ៍តែចំពោះអ្នកដែលបាន login ប៉ុណ្ណោះ ដូច្នេះខ្ញុំមិនអាចរក្សាទុកវាបានទេ។ (ម្ចាស់ bot៖ សូមបន្ថែម cookies Reddit មើល /cookies។)',
   'error.reddit.noMedia': 'ប៉ុស្តិ៍ Reddit នោះគ្មានវីដេអូ រូបភាព ឬ GIF ដែលខ្ញុំអាចរក្សាទុកបានទេ។ មិនគាំទ្រប៉ុស្តិ៍អត្ថបទ និងតំណទៅគេហទំព័រផ្សេងទេ។',
   'cookies.title': '🔐 Login (ប្រើតែពេលការទាញយកដោយគ្មាន login បរាជ័យ)៖',
@@ -306,6 +321,15 @@ export const km = {
     '• រូបភាព GIF និងវីដេអូ (រួមទាំង reblog)។\n\n' +
     'Reddit៖\n' +
     '• វីដេអូ រូបភាព gallery និង GIF៖ តែជាមួយ login របស់ម្ចាស់ bot ប៉ុណ្ណោះ (Reddit លាក់ប៉ុស្តិ៍ពីអ្នកមិនបាន login)។\n\n' +
+    'គេហទំព័រវីដេអូផ្សេងទៀត៖\n' +
+    '• វីដេអូពី Vimeo, Dailymotion, Rumble, Streamable និង VK។\n' +
+    '• Twitch និង Kick៖ clip និងការផ្សាយដែលបានបញ្ចប់ (មិនមែនឆានែលកំពុងផ្សាយផ្ទាល់ទេ)។\n' +
+    '• 9GAG៖ វីដេអូ GIF និងរូបភាព។\n' +
+    '• វីដេអូដែលត្រូវបានការពារ (DRM) មិនអាចរក្សាទុកបានទេ។\n\n' +
+    'Imgur៖\n' +
+    '• រូបភាព GIF វីដេអូ និងអាល់ប៊ុម (រហូតដល់ 20)។\n\n' +
+    'SoundCloud និង Mixcloud៖\n' +
+    '• បទចម្រៀង និង mix ផ្ញើជា MP3 (មានចំណងជើង និងរូបគម្រប; mix វែងៗប្រើ bitrate ទាបជាង)។\n\n' +
     'អត្ថបទរបស់ប៉ុស្តិ៍ត្រូវបានបន្ថែមជាចំណងជើង។\n\n' +
     'អ្វីដែលមិនដំណើរការ៖\n' +
     '• ប៉ុស្តិ៍ឯកជន សម្រាប់តែមិត្តភក្តិ ប៉ុស្តិ៍ក្នុងក្រុម និង Story (ត្រូវការ login)។\n' +

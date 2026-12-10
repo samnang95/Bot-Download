@@ -168,6 +168,113 @@ export const PLATFORMS = [
       { kind: 'video', re: /^\/events\/[\w-]+\/?$/, unsupported: 'unsupported_content' },
     ],
   },
+  {
+    id: 'vimeo',
+    name: 'Vimeo',
+    domains: ['vimeo.com'],
+    rules: [
+      { host: 'player.vimeo.com', kind: 'video', re: /^\/video\/(\d{5,12})\/?$/ },
+      // /{id}, and /{id}/{hash} for unlisted videos (the provider reads the hash from the URL)
+      { kind: 'video', re: /^\/(\d{5,12})(?:\/[\da-f]{6,20})?\/?$/ },
+      { kind: 'video', re: /^\/(?:channels\/[\w-]{1,60}|groups\/[\w-]{1,60}\/videos|showcase\/\d{1,12}\/video|album\/\d{1,12}\/video)\/(\d{5,12})\/?$/ },
+    ],
+  },
+  {
+    id: 'dailymotion',
+    name: 'Dailymotion',
+    domains: ['dailymotion.com', 'dai.ly'],
+    rules: [
+      { host: 'dai.ly', kind: 'video', re: /^\/([a-z0-9]{5,12})\/?$/i },
+      { kind: 'video', re: /^\/(?:embed\/)?video\/([a-z0-9]{5,12})\/?$/i },
+    ],
+  },
+  {
+    id: 'twitch',
+    name: 'Twitch',
+    domains: ['twitch.tv'],
+    rules: [
+      { host: 'clips.twitch.tv', kind: 'clip', re: /^\/([\w-]{5,100})\/?$/ },
+      { kind: 'clip', re: /^\/\w{1,30}\/clip\/([\w-]{5,100})\/?$/ },
+      { kind: 'vod', re: /^\/videos\/(\d{5,15})\/?$/ },
+      // A channel's page is its live stream.
+      { unsupported: 'live', re: /^\/\w{1,30}\/?$/ },
+    ],
+  },
+  {
+    id: 'kick',
+    name: 'Kick',
+    domains: ['kick.com'],
+    rules: [
+      { kind: 'clip', re: /^\/[\w-]{1,30}\/clips\/(clip_\w{10,40})\/?$/ },
+      { kind: 'clip', re: /^\/[\w-]{1,30}\/?$/, param: 'clip', idRe: /^clip_\w{10,40}$/ },
+      { kind: 'vod', re: /^\/[\w-]{1,30}\/videos\/([\da-f-]{36})\/?$/ },
+      { unsupported: 'live', re: /^\/[\w-]{1,30}\/?$/ },
+    ],
+  },
+  {
+    id: 'rumble',
+    name: 'Rumble',
+    domains: ['rumble.com'],
+    rules: [
+      { kind: 'embed', re: /^\/embed\/(v\w{3,10})\/?$/ },
+      // The page name is the id: /v{id}-{title}.html
+      { kind: 'video', re: /^\/(v\w{3,10}-[\w.-]{0,200}\.html)$/ },
+    ],
+  },
+  {
+    id: 'streamable',
+    name: 'Streamable',
+    domains: ['streamable.com'],
+    rules: [{ kind: 'video', re: /^\/(?:[eo]\/)?(\w{4,12})\/?$/ }],
+  },
+  {
+    id: 'vk',
+    name: 'VK',
+    domains: ['vk.com', 'vk.ru', 'vkvideo.ru'],
+    rules: [{ kind: 'video', re: /^\/(?:video|clip)(-?\d{1,12}_\d{1,12})\/?$/ }],
+  },
+  {
+    id: '9gag',
+    name: '9GAG',
+    domains: ['9gag.com'],
+    rules: [{ kind: 'post', re: /^\/gag\/(\w{5,10})\/?$/ }],
+  },
+  {
+    id: 'soundcloud',
+    name: 'SoundCloud',
+    domains: ['soundcloud.com'],
+    rules: [
+      { host: 'on.soundcloud.com', kind: 'share', short: true, re: /^\/(\w{4,30})\/?$/ },
+      // Playlists, profiles' lists and pages that are not one track
+      { unsupported: 'unsupported_content', re: /^\/(?:discover|search|charts|stations|you)(?:\/|$)/ },
+      { unsupported: 'unsupported_content', re: /^\/[\w-]+\/(?:sets|likes|tracks|albums|reposts|followers|following|popular-tracks|comments|spotlight)(?:\/|$)/ },
+      // /{user}/{track}, and /{user}/{track}/s-{token} for private links
+      { kind: 'track', re: /^\/([\w-]{1,60}\/[\w-]{1,200}(?:\/s-\w{5,20})?)\/?$/ },
+    ],
+  },
+  {
+    id: 'mixcloud',
+    name: 'Mixcloud',
+    domains: ['mixcloud.com'],
+    rules: [
+      { unsupported: 'unsupported_content', re: /^\/(?:discover|live|upload|search|select|categories)(?:\/|$)/ },
+      { unsupported: 'unsupported_content', re: /^\/[\w.-]+\/(?:uploads|favorites|listens|playlists|stream|followers|following|reposts|hosts)\/?$/ },
+      { kind: 'mix', re: /^\/([\w.-]{1,60}\/[\w.%-]{1,200})\/?$/ },
+    ],
+  },
+  {
+    id: 'imgur',
+    name: 'Imgur',
+    domains: ['imgur.com'],
+    rules: [
+      // A direct file (also thumbnails: one size letter after the id); its page tells what it is.
+      { host: 'i.imgur.com', kind: 'image', re: /^\/(\w{7}|\w{5})[sbtmlhr]?(?:_d)?\.(?:jpe?g|png|gif|gifv|mp4|webp)$/ },
+      // /a/{id} and /a/{title-words}-{id}
+      { kind: 'album', re: /^\/a\/(?:[\w-]*-)?(\w{5,8})\/?$/ },
+      { kind: 'gallery', re: /^\/(?:gallery|t\/[\w-]{1,60})\/(?:[\w-]*-)?(\w{5,8})\/?$/ },
+      { kind: 'image', re: /^\/(\w{5,8})\/?$/ },
+    ],
+  },
 ];
 
 /** Hosts we treat as the canonical form of the platform's own domain. */

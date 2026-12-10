@@ -9,7 +9,7 @@ test('same post with and without tracking params is processed once', () => {
   const inputs = [
     'https://www.facebook.com/share/p/1GevfuKFGe/?mibextid=abc',
     'https://www.facebook.com/share/p/1GevfuKFGe/',
-    'https://vimeo.com/123456',
+    'https://www.myspace.com/123456',
   ];
   const out = dedupeResults(inputs.map((input) => ({ input, r: detectPlatform(input) })));
   assert.equal(out.length, 2);
@@ -52,7 +52,7 @@ test('busy user gets a friendly message', async () => {
 test('message without links gets usage hint', async () => {
   const s = setup();
   await s.handler(s.ctx('hello'));
-  assert.match(s.replies[0], /public Facebook, TikTok, Instagram, X \(Twitter\), YouTube, Pinterest, Threads, LinkedIn, Snapchat or Tumblr post/);
+  assert.match(s.replies[0], /public Facebook, TikTok, Instagram, X \(Twitter\), YouTube, Pinterest, Threads, LinkedIn, Snapchat, Tumblr, Vimeo, Dailymotion, Twitch, Kick, Rumble, Streamable, VK, 9GAG, Imgur, SoundCloud or Mixcloud post/);
 });
 
 test('caption: post text + source, within Telegram limit, emoji never split', async () => {

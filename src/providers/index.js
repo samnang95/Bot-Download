@@ -10,6 +10,8 @@ import { createRedditProvider } from './reddit.js';
 import { createTikTokProvider } from './tiktok.js';
 import { createXProvider } from './x.js';
 import { createYouTubeProvider } from './youtube.js';
+import { createImgurProvider } from './imgur.js';
+import { YTDLP_SITES, createYtDlpSiteProvider } from './sites.js';
 
 export function createProviderRegistry({ config }) {
   const providers = new Map([
@@ -24,6 +26,8 @@ export function createProviderRegistry({ config }) {
     ['snapchat', createSnapchatProvider({ config })],
     ['tumblr', createTumblrProvider({ config })],
     ['reddit', createRedditProvider({ config })],
+    ...YTDLP_SITES.map((site) => [site.id, createYtDlpSiteProvider(site, { config })]),
+    ['imgur', createImgurProvider({ config })],
   ]);
 
   return {
