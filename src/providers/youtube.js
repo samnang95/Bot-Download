@@ -23,6 +23,7 @@ export function createYouTubeProvider({
         maxItems: 1,
         noPlaylist: true,
         directOnly: true,
+        cookies: options.login?.file,
       });
       const items = result?.items ?? [];
       if (items.length === 0) throw new NoMediaError();
@@ -38,8 +39,8 @@ export function createYouTubeProvider({
     },
 
     /** The video's sound as an MP3 (title, channel and thumbnail included). */
-    async fetchAudio(detection, dir) {
-      const result = await getAudio(canonicalYouTubeUrl(detection.id), dir, { extractors: EXTRACTORS });
+    async fetchAudio(detection, dir, options = {}) {
+      const result = await getAudio(canonicalYouTubeUrl(detection.id), dir, { extractors: EXTRACTORS, cookies: options.login?.file });
       const items = result?.items ?? [];
       if (items.length === 0) throw new NoMediaError();
       if (result.kbps < 128) addNote(items, audioNote(result.kbps, config.maxFileSizeBytes));

@@ -142,10 +142,17 @@ test('errors: video-only post passes on the download error; photos still sent wh
   await assert.rejects(empty.provider.fetch(detectPlatform('https://www.instagram.com/p/Y/'), await fresh()), NoMediaError);
 });
 
-test('stories and highlights need a login; login redirects and anonymous rate limits are explained', () => {
-  for (const u of ['https://www.instagram.com/stories/someone/3570766765028588805/', 'https://www.instagram.com/stories/highlights/18090946048123978/', 'https://www.instagram.com/s/aGlnaGxpZ2h0OjE4MDkw']) {
-    assert.equal(detectPlatform(u).reason, 'login_required', u);
+test('stories and highlights are recognized (the provider asks for a login); shared /s/ links need one', () => {
+  const kinds = [
+    ['https://www.instagram.com/stories/someone/3570766765028588805/', 'story', '3570766765028588805'],
+    ['https://www.instagram.com/stories/highlights/18090946048123978/', 'highlight', '18090946048123978'],
+    ['https://www.instagram.com/stories/some.one/', 'stories', 'some.one'],
+  ];
+  for (const [u, kind, id] of kinds) {
+    const d = detectPlatform(u);
+    assert.deepEqual([d.ok, d.kind, d.id], [true, kind, id], u);
   }
+  assert.equal(detectPlatform('https://www.instagram.com/s/aGlnaGxpZ2h0OjE4MDkw').reason, 'login_required');
   assert.throws(() => checkRedirect('https://www.instagram.com/accounts/login/?next=x', 'https://www.instagram.com/share/abc', 'instagram'), PrivateContentError);
   const err = classifyError('ERROR: [Instagram] X: The webpage request was redirected to the login page. You have exceeded the rate-limit for accessing posts anonymously');
   assert.match(err.userMessage, /Instagram is limiting downloads/);

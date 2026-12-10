@@ -37,6 +37,16 @@ const schema = z.object({
       .default([]),
   ),
 
+  // Users whose downloads may use the login cookies (data/cookies/*.txt). Empty: nobody.
+  LOGIN_USER_IDS: optional(
+    z
+      .string()
+      .transform((s) => s.split(',').map((x) => x.trim()).filter(Boolean))
+      .pipe(z.array(z.string().regex(/^\d+$/, 'LOGIN_USER_IDS must be numeric IDs')))
+      .transform((ids) => ids.map(Number))
+      .default([]),
+  ),
+
   MAX_FILE_SIZE_MB: optional(z.coerce.number().positive().max(2000).default(50)),
   DOWNLOAD_TIMEOUT_MS: optional(z.coerce.number().int().min(1000).default(120_000)),
   RATE_LIMIT_PER_MINUTE: optional(z.coerce.number().int().positive().default(5)),
@@ -47,6 +57,7 @@ const schema = z.object({
   MAX_CONCURRENT_DOWNLOADS: optional(z.coerce.number().int().min(1).max(10).default(2)),
   MAX_VIDEO_HEIGHT: optional(z.coerce.number().pipe(z.union([z.literal(360), z.literal(480), z.literal(720), z.literal(1080)])).default(720)),
   DATA_DIR: optional(z.string().default('./data')),
+  COOKIES_DIR: optional(z.string().optional()),
 });
 
 /**
@@ -77,6 +88,8 @@ export function parseConfig(env) {
     maxConcurrentDownloads: e.MAX_CONCURRENT_DOWNLOADS,
     maxVideoHeight: e.MAX_VIDEO_HEIGHT,
     dataDir: path.resolve(e.DATA_DIR),
+    loginUserIds: Object.freeze(e.LOGIN_USER_IDS),
+    cookiesDir: path.resolve(e.COOKIES_DIR ?? path.join(e.DATA_DIR, 'cookies')),
   });
 }
 

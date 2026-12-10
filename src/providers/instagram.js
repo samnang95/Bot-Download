@@ -1,15 +1,19 @@
 import { mkdir, readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { httpGet } from '../engines/http.js';
-import { NoMediaError } from '../errors/index.js';
+import { NoMediaError, PrivateContentError } from '../errors/index.js';
 import { resolveShortLink as defaultResolve } from '../services/linkResolver.js';
-import { downloadImages, downloadVideoAdaptive, reducedNote } from './common/media.js';
+import { downloadImages, downloadVideoAdaptive, downloadWithYtDlp, reducedNote } from './common/media.js';
 import { assemblePost, finishItems } from './common/post.js';
+import { downloadMediaList } from './common/direct.js';
 
 const EXTRACTORS = ['Instagram'];
 const MAX_ITEMS = 20;
 const CDN_HOSTS = ['cdninstagram.com', 'fbcdn.net'];
 const POST_KINDS = new Set(['post', 'reel', 'video']);
+// Stories and highlights: only with a login.
+const STORY_KINDS = new Set(['story', 'stories', 'highlight']);
+const MAX_STORY_ITEMS = 30;
 
 export function isAllowedInstagramImage(raw) {
   try {
@@ -100,13 +104,46 @@ export function createInstagramProvider({
   config,
   resolveShortLink = defaultResolve,
   download = (url, dir, opts) => downloadVideoAdaptive(url, dir, config, opts),
+  readStory = (url, dir, opts) => downloadWithYtDlp(url, dir, config, opts),
   get = httpGet,
 }) {
+  /**
+   * A story (or all current stories of a user, or a highlight). yt-dlp only reads the data with
+   * the login (its answers are saved as pages); the files come from the CDN, in order.
+   */
+  async function fetchStory(resolved, dir, options) {
+    if (!options.login) throw new PrivateContentError({ key: 'link.loginRequired', params: { platform: 'Instagram' } });
+    const pagesDir = path.join(dir, 'pages');
+    await mkdir(pagesDir, { recursive: true });
+    let readError = null;
+    try {
+      await readStory(storyUrl(resolved.url), dir, {
+        extractors: ['instagram:story'],
+        writePages: true,
+        skipDownload: true,
+        skipNoFormats: true,
+        maxItems: 100,
+        cwd: pagesDir,
+        cookies: options.login.file,
+      });
+    } catch (err) {
+      readError = err;
+    }
+    const entries = storyEntries(await readStoryItems(pagesDir, resolved.kind === 'story' ? resolved.id : null));
+    if (entries.length === 0) throw readError ?? new NoMediaError();
+    return downloadMediaList(entries.slice(0, MAX_STORY_ITEMS), dir, config, {
+      get,
+      isAllowed: isAllowedInstagramImage,
+      total: entries.length,
+    });
+  }
+
   return {
     id: 'instagram',
     name: 'Instagram',
     async fetch(detection, dir, options = {}) {
       const resolved = await resolveShortLink(detection);
+      if (STORY_KINDS.has(resolved.kind)) return fetchStory(resolved, dir, options);
       if (!POST_KINDS.has(resolved.kind)) throw new NoMediaError(NOT_A_POST);
       const pagesDir = path.join(dir, 'pages');
       await mkdir(pagesDir, { recursive: true });
@@ -120,6 +157,7 @@ export function createInstagramProvider({
           skipNoFormats: true,
           writePages: true,
           cwd: pagesDir,
+          cookies: options.login?.file,
         });
       } catch (err) {
         downloadError = err;
@@ -151,3 +189,56 @@ export function createInstagramProvider({
 
 const noteFor = (result, config) => (result?.reduced ? reducedNote(result.height, config.maxFileSizeBytes) : undefined);
 const NOT_A_POST = 'error.notAPost.instagram';
+
+/** The story page URL from the link (its path was checked by the detector). */
+export function storyUrl(rawUrl) {
+  const u = new URL(rawUrl);
+  return `https://www.instagram.com${u.pathname.replace(/\/?$/, '/')}`;
+}
+
+/**
+ * Story items from the saved API answers: objects with pk, taken_at and image_versions2,
+ * in the order they appear (the story's order). storyId: keep only that one story.
+ */
+export async function readStoryItems(pagesDir, storyId = null) {
+  const names = (await readdir(pagesDir).catch(() => [])).filter((n) => n.endsWith('.dump')).sort();
+  const items = [];
+  const seen = new Set();
+  for (const name of names) {
+    const data = tryParse(await readFile(path.join(pagesDir, name), 'utf8').catch(() => ''));
+    if (!data) continue;
+    const stack = [data];
+    let visits = 0;
+    while (stack.length && visits++ < 500_000) {
+      const node = stack.shift();
+      if (!node || typeof node !== 'object') continue;
+      if (!Array.isArray(node) && node.pk != null && node.taken_at != null && node.image_versions2) {
+        const pk = String(node.pk);
+        if (!seen.has(pk)) {
+          seen.add(pk);
+          items.push(node);
+        }
+        continue;
+      }
+      for (const v of Array.isArray(node) ? node : Object.values(node)) if (v && typeof v === 'object') stack.push(v);
+    }
+  }
+  return storyId ? items.filter((it) => String(it.pk) === String(storyId)) : items;
+}
+
+const biggest = (list) =>
+  (Array.isArray(list) ? list : [])
+    .filter((c) => typeof c?.url === 'string' && isAllowedInstagramImage(c.url))
+    .sort((a, b) => (Number(b.width) || 0) - (Number(a.width) || 0))[0] ?? null;
+
+/** Download entries for story items: the video if there is one, else the largest image. */
+export function storyEntries(items) {
+  return items
+    .map((it) => {
+      const video = biggest(it.video_versions);
+      if (video) return { type: 'video', url: video.url };
+      const image = biggest(it.image_versions2?.candidates);
+      return image ? { type: 'photo', url: image.url } : null;
+    })
+    .filter(Boolean);
+}

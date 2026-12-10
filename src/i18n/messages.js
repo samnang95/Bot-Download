@@ -2,8 +2,8 @@
  * Every message the bot sends, in English (en) and Khmer (km).
  * {name} placeholders are filled in by t(). A key missing in km falls back to en.
  */
-const PLATFORMS = 'Facebook, TikTok, Instagram, X (Twitter), YouTube and Pinterest';
-const PLATFORMS_OR = 'Facebook, TikTok, Instagram, X (Twitter), YouTube or Pinterest';
+const PLATFORMS = 'Facebook, TikTok, Instagram, X (Twitter), YouTube, Pinterest, Threads, LinkedIn, Snapchat and Tumblr';
+const PLATFORMS_OR = 'Facebook, TikTok, Instagram, X (Twitter), YouTube, Pinterest, Threads, LinkedIn, Snapchat or Tumblr';
 
 export const en = {
   // errors
@@ -42,6 +42,26 @@ export const en = {
   'error.notAPost.tiktok': 'That TikTok link is not a single video or photo post. Send the link of one post (Share → Copy link).',
   'error.notAPost.x': 'That X link is not a single post. Send the link of one post (Share → Copy link).',
   'error.notAPost.pinterest': 'That Pinterest link is not a single pin. Send the link of one pin (Share → Copy link). Boards and profiles are not supported.',
+  'error.textOnly': 'That post has only text: there is no photo or video to save.',
+  'error.reddit.login': "Reddit only shows posts to logged-in visitors, so I can't save this one. (Bot owner: add Reddit cookies, see /cookies.)",
+  'error.reddit.noMedia': "That Reddit post has no video, photo or GIF I can save. Text posts and links to other websites aren't supported.",
+  'cookies.title': '🔐 Logins (used only when a download fails without one):',
+  'cookies.missing': 'no cookies (add data/cookies/{file})',
+  'cookies.expired': 'the login expired: export new cookies',
+  'cookies.noSession': 'cookies found, but not logged in: log in on the site, then export again',
+  'cookies.until': 'logged in (until {date})',
+  'cookies.ok': 'logged in',
+  'cookies.notAllowed': 'This command is only for the bot owner.',
+  'cookies.help':
+    'How to add a login:\n' +
+    '1. In Chrome or Firefox, install the "Get cookies.txt LOCALLY" extension.\n' +
+    '2. Log in to the site (a second account is safer: sites can block accounts used by bots).\n' +
+    '3. On that site, open the extension and export the cookies of this site only.\n' +
+    '4. Save the file in the bot folder as data/cookies/youtube.txt (or facebook.txt, x.txt, reddit.txt, instagram.txt).\n' +
+    '5. Send /cookies to check. No restart needed.\n\n' +
+    'Cookies work like passwords: never share these files.',
+  'error.linkedin.noMedia': "That LinkedIn post has no video or photos I can save. Documents (PDF slides), articles and link previews aren't supported.",
+  'error.snapchat.profile': 'That is a Snapchat profile link. Open the Story, Highlight or Spotlight you want, tap Share → Copy link, and send me that link.',
   'error.pinterest.external':
     "That pin only shows a video from another website, so Pinterest has no copy of it. Open the pin's source and send me that link instead.",
   'error.x.noMedia': "That post has no photo, video or GIF I can save. Live broadcasts, Spaces and link previews aren't supported.",
@@ -98,7 +118,6 @@ export const en = {
   start:
     'Hi {name}! 👋\n\n' +
     `Send me a link to a public ${PLATFORMS_OR} post and I'll send the video or photos back to you.\n\n` +
-    'LinkedIn is coming soon.\n' +
     'Type /help for details. Change the language with /language.',
   help:
     'How to use: tap Share → Copy link on a public post, then paste the link here.\n\n' +
@@ -111,7 +130,7 @@ export const en = {
     'Instagram:\n' +
     '• Reels and videos.\n' +
     '• Photo posts and carousels (up to 20 photos and videos, in order).\n' +
-    "• Stories need a login, so they can't be saved.\n\n" +
+    "• Stories and highlights: only with the bot owner's login.\n\n" +
     'X (Twitter):\n' +
     '• Videos, GIFs and photos (full size), including t.co links.\n' +
     '• Sensitive (age-restricted) posts and protected accounts need a login.\n\n' +
@@ -122,6 +141,16 @@ export const en = {
     'Pinterest:\n' +
     '• Video pins and photo pins (original size), including pin.it links.\n' +
     '• Pins with several photos (up to 20). Boards and profiles are not supported.\n\n' +
+    'Threads:\n' +
+    '• Photos, videos and carousels (up to 20 items).\n\n' +
+    'LinkedIn:\n' +
+    '• Videos and photo posts. Logged-out visitors see only the first photos of big posts.\n\n' +
+    'Snapchat:\n' +
+    '• Spotlight videos and public Stories saved on a profile (Highlights).\n\n' +
+    'Tumblr:\n' +
+    '• Photos, GIFs and videos (reblogs included).\n\n' +
+    'Reddit:\n' +
+    "• Videos, photos, galleries and GIFs: only with the bot owner's login (Reddit hides posts from logged-out visitors).\n\n" +
     "The post's text is added as the caption.\n\n" +
     "What doesn't work:\n" +
     '• Private, friends-only and group posts, and stories (they need a login).\n' +
@@ -134,8 +163,8 @@ export const en = {
     '/quality - choose video quality (1080p, 720p, 480p, 360p)\n/language - English or Khmer',
 };
 
-const PLATFORMS_KM = 'Facebook, TikTok, Instagram, X (Twitter), YouTube និង Pinterest';
-const PLATFORMS_OR_KM = 'Facebook, TikTok, Instagram, X (Twitter), YouTube ឬ Pinterest';
+const PLATFORMS_KM = 'Facebook, TikTok, Instagram, X (Twitter), YouTube, Pinterest, Threads, LinkedIn, Snapchat និង Tumblr';
+const PLATFORMS_OR_KM = 'Facebook, TikTok, Instagram, X (Twitter), YouTube, Pinterest, Threads, LinkedIn, Snapchat ឬ Tumblr';
 const INCOGNITO_TIP_KM = 'គន្លឹះ៖ សូមបើកតំណនោះក្នុងផ្ទាំងកម្មវិធីរុករកឯកជន (incognito)។ បើអ្នកមើលមិនឃើញនៅទីនោះ ខ្ញុំក៏មើលមិនឃើញដែរ។';
 
 export const km = {
@@ -173,6 +202,26 @@ export const km = {
   'error.notAPost.tiktok': 'តំណ TikTok នោះមិនមែនជាវីដេអូ ឬប៉ុស្តិ៍រូបភាពតែមួយទេ។ សូមផ្ញើតំណនៃប៉ុស្តិ៍មួយ (Share → Copy link)។',
   'error.notAPost.x': 'តំណ X នោះមិនមែនជាប៉ុស្តិ៍តែមួយទេ។ សូមផ្ញើតំណនៃប៉ុស្តិ៍មួយ (Share → Copy link)។',
   'error.notAPost.pinterest': 'តំណ Pinterest នោះមិនមែនជា pin តែមួយទេ។ សូមផ្ញើតំណនៃ pin មួយ (Share → Copy link)។ មិនគាំទ្រ board និង profile ទេ។',
+  'error.textOnly': 'ប៉ុស្តិ៍នោះមានតែអត្ថបទ៖ គ្មានរូបភាព ឬវីដេអូដើម្បីរក្សាទុកទេ។',
+  'error.reddit.login': 'Reddit បង្ហាញប៉ុស្តិ៍តែចំពោះអ្នកដែលបាន login ប៉ុណ្ណោះ ដូច្នេះខ្ញុំមិនអាចរក្សាទុកវាបានទេ។ (ម្ចាស់ bot៖ សូមបន្ថែម cookies Reddit មើល /cookies។)',
+  'error.reddit.noMedia': 'ប៉ុស្តិ៍ Reddit នោះគ្មានវីដេអូ រូបភាព ឬ GIF ដែលខ្ញុំអាចរក្សាទុកបានទេ។ មិនគាំទ្រប៉ុស្តិ៍អត្ថបទ និងតំណទៅគេហទំព័រផ្សេងទេ។',
+  'cookies.title': '🔐 Login (ប្រើតែពេលការទាញយកដោយគ្មាន login បរាជ័យ)៖',
+  'cookies.missing': 'គ្មាន cookies (បន្ថែម data/cookies/{file})',
+  'cookies.expired': 'login ផុតកំណត់ហើយ៖ សូម export cookies ថ្មី',
+  'cookies.noSession': 'មាន cookies ប៉ុន្តែមិនបាន login៖ សូម login លើគេហទំព័រ រួច export ម្តងទៀត',
+  'cookies.until': 'បាន login (រហូតដល់ {date})',
+  'cookies.ok': 'បាន login',
+  'cookies.notAllowed': 'ពាក្យបញ្ជានេះសម្រាប់តែម្ចាស់ bot ប៉ុណ្ណោះ។',
+  'cookies.help':
+    'របៀបបន្ថែម login៖\n' +
+    '1. នៅក្នុង Chrome ឬ Firefox ដំឡើង extension "Get cookies.txt LOCALLY"។\n' +
+    '2. Login ចូលគេហទំព័រ (គណនីទីពីរមានសុវត្ថិភាពជាង៖ គេហទំព័រអាចបិទគណនីដែល bot ប្រើ)។\n' +
+    '3. នៅលើគេហទំព័រនោះ បើក extension ហើយ export cookies តែរបស់គេហទំព័រនេះប៉ុណ្ណោះ។\n' +
+    '4. រក្សាទុកឯកសារក្នុង folder bot ជា data/cookies/youtube.txt (ឬ facebook.txt, x.txt, reddit.txt, instagram.txt)។\n' +
+    '5. ផ្ញើ /cookies ដើម្បីពិនិត្យ។ មិនចាំបាច់ restart ទេ។\n\n' +
+    'Cookies ដូចជាពាក្យសម្ងាត់៖ កុំចែករំលែកឯកសារទាំងនេះឲ្យនរណាម្នាក់។',
+  'error.linkedin.noMedia': 'ប៉ុស្តិ៍ LinkedIn នោះគ្មានវីដេអូ ឬរូបភាពដែលខ្ញុំអាចរក្សាទុកបានទេ។ មិនគាំទ្រឯកសារ (ស្លាយ PDF) អត្ថបទ និងការមើលតំណជាមុនទេ។',
+  'error.snapchat.profile': 'នោះជាតំណ profile Snapchat។ សូមបើក Story, Highlight ឬ Spotlight ដែលអ្នកចង់បាន ចុច Share → Copy link ហើយផ្ញើតំណនោះមកខ្ញុំ។',
   'error.pinterest.external':
     'pin នោះគ្រាន់តែបង្ហាញវីដេអូពីគេហទំព័រផ្សេង ដូច្នេះ Pinterest គ្មានច្បាប់ចម្លងរបស់វាទេ។ សូមបើកប្រភពរបស់ pin ហើយផ្ញើតំណនោះមកខ្ញុំជំនួសវិញ។',
   'error.x.noMedia': 'ប៉ុស្តិ៍នោះគ្មានរូបភាព វីដេអូ ឬ GIF ដែលខ្ញុំអាចរក្សាទុកបានទេ។ មិនគាំទ្រការផ្សាយបន្តផ្ទាល់ Spaces និងការមើលតំណជាមុនទេ។',
@@ -224,7 +273,6 @@ export const km = {
   start:
     'សួស្តី {name}! 👋\n\n' +
     `សូមផ្ញើតំណនៃប៉ុស្តិ៍សាធារណៈពី ${PLATFORMS_OR_KM} មកខ្ញុំ ហើយខ្ញុំនឹងផ្ញើវីដេអូ ឬរូបភាពត្រឡប់មកអ្នកវិញ។\n\n` +
-    'LinkedIn នឹងមកដល់ឆាប់ៗនេះ។\n' +
     'វាយ /help ដើម្បីមើលព័ត៌មានលម្អិត។ ប្តូរភាសាដោយប្រើ /language។',
   help:
     'របៀបប្រើ៖ ចុច Share → Copy link លើប៉ុស្តិ៍សាធារណៈ រួចបិទភ្ជាប់តំណនៅទីនេះ។\n\n' +
@@ -237,7 +285,7 @@ export const km = {
     'Instagram៖\n' +
     '• Reel និងវីដេអូ។\n' +
     '• ប៉ុស្តិ៍រូបភាព និង carousel (រហូតដល់ 20 រូបភាព និងវីដេអូ តាមលំដាប់)។\n' +
-    '• Story ត្រូវការ login ដូច្នេះមិនអាចរក្សាទុកបានទេ។\n\n' +
+    '• Story និង highlight៖ តែជាមួយ login របស់ម្ចាស់ bot ប៉ុណ្ណោះ។\n\n' +
     'X (Twitter)៖\n' +
     '• វីដេអូ GIF និងរូបភាព (ទំហំពេញ) រួមទាំងតំណ t.co។\n' +
     '• ប៉ុស្តិ៍រសើប (កំណត់អាយុ) និងគណនីដែលការពារ ត្រូវការ login។\n\n' +
@@ -248,6 +296,16 @@ export const km = {
     'Pinterest៖\n' +
     '• pin វីដេអូ និង pin រូបភាព (ទំហំដើម) រួមទាំងតំណ pin.it។\n' +
     '• pin ដែលមានរូបភាពច្រើន (រហូតដល់ 20 រូប)។ មិនគាំទ្រ board និង profile ទេ។\n\n' +
+    'Threads៖\n' +
+    '• រូបភាព វីដេអូ និង carousel (រហូតដល់ 20)។\n\n' +
+    'LinkedIn៖\n' +
+    '• វីដេអូ និងប៉ុស្តិ៍រូបភាព។ អ្នកមិនបាន login ឃើញតែរូបភាពដំបូងៗនៃប៉ុស្តិ៍ធំៗប៉ុណ្ណោះ។\n\n' +
+    'Snapchat៖\n' +
+    '• វីដេអូ Spotlight និង Story សាធារណៈដែលរក្សាទុកលើ profile (Highlight)។\n\n' +
+    'Tumblr៖\n' +
+    '• រូបភាព GIF និងវីដេអូ (រួមទាំង reblog)។\n\n' +
+    'Reddit៖\n' +
+    '• វីដេអូ រូបភាព gallery និង GIF៖ តែជាមួយ login របស់ម្ចាស់ bot ប៉ុណ្ណោះ (Reddit លាក់ប៉ុស្តិ៍ពីអ្នកមិនបាន login)។\n\n' +
     'អត្ថបទរបស់ប៉ុស្តិ៍ត្រូវបានបន្ថែមជាចំណងជើង។\n\n' +
     'អ្វីដែលមិនដំណើរការ៖\n' +
     '• ប៉ុស្តិ៍ឯកជន សម្រាប់តែមិត្តភក្តិ ប៉ុស្តិ៍ក្នុងក្រុម និង Story (ត្រូវការ login)។\n' +

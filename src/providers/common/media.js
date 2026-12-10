@@ -32,7 +32,7 @@ export async function downloadWithYtDlp(
   url,
   dir,
   config,
-  { extractors, sort, writePages = false, cwd, maxItems, skipNoFormats, noPlaylist, directOnly } = {},
+  { extractors, sort, writePages = false, cwd, maxItems, skipNoFormats, noPlaylist, directOnly, cookies, skipDownload } = {},
 ) {
   const { stdout, tooLarge } = await runYtDlp(
     buildDownloadArgs(url, {
@@ -45,6 +45,8 @@ export async function downloadWithYtDlp(
       skipNoFormats,
       noPlaylist,
       directOnly,
+      cookies,
+      skipDownload,
     }),
     { binary: config.ytdlpPath, timeoutMs: config.downloadTimeoutMs, maxBytes: config.maxFileSizeBytes, cwd, allowNoFormats: skipNoFormats },
   );
@@ -253,9 +255,9 @@ export function audioFileName(title) {
  * Returns { items: [audio item], title, kbps }. The item carries title, performer, duration,
  * the cover (thumbnail) path and the file name to show in Telegram.
  */
-export async function downloadAudio(url, dir, config, { extractors }) {
+export async function downloadAudio(url, dir, config, { extractors, cookies }) {
   const maxBytes = config.maxFileSizeBytes;
-  const { stdout } = await runYtDlp(buildAudioArgs(url, { outDir: dir, extractors, maxSourceBytes: Math.max(maxBytes * 8, 400 * 1024 * 1024) }), {
+  const { stdout } = await runYtDlp(buildAudioArgs(url, { outDir: dir, extractors, cookies, maxSourceBytes: Math.max(maxBytes * 8, 400 * 1024 * 1024) }), {
     binary: config.ytdlpPath,
     timeoutMs: config.downloadTimeoutMs,
     maxBytes,

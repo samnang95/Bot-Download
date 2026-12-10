@@ -15,7 +15,11 @@ export const PLATFORMS = [
     // before the optional-username rules, which would otherwise treat "share" as a username.
     rules: [
       { kind: 'share', short: true, re: /^\/share\/(?:p\/|reel\/)?([\w-]+)\/?$/ },
-      // Stories and highlights (/s/… is a shared highlight) always need a login on Instagram.
+      // Stories and highlights need a login: the provider says so when there is none.
+      { kind: 'highlight', re: /^\/stories\/highlights\/(\d{5,25})\/?$/ },
+      { kind: 'story', re: /^\/stories\/[\w.]{1,30}\/(\d{5,25})\/?$/ },
+      { kind: 'stories', re: /^\/stories\/([\w.]{1,30})\/?$/ },
+      // /s/… is a shared highlight: its real address is only shown to logged-in visitors.
       { unsupported: 'login_required', re: /^\/(?:stories|s)\// },
       { kind: 'post', re: /^\/(?:[\w.]+\/)?p\/([\w-]+)\/?$/ },
       { kind: 'reel', re: /^\/(?:[\w.]+\/)?reels?\/([\w-]+)\/?$/ },
@@ -100,6 +104,56 @@ export const PLATFORMS = [
       { host: 'api.pinterest.com', kind: 'share', short: true, re: /^\/url_shortener\/([\w-]+)\/redirect\/?$/ },
       // /pin/{id}/, /pin/{title-slug}--{id}/, and /pin/{id}/sent/ (shared from the app)
       { kind: 'pin', re: /^\/pin\/(?:[\w-]*--)?(\d{5,25})(?:\/sent)?\/?$/ },
+    ],
+  },
+  {
+    id: 'threads',
+    name: 'Threads',
+    domains: ['threads.com', 'threads.net'],
+    rules: [
+      // /@user/post/{code} (also .../media), and the short /t/{code}
+      { kind: 'post', re: /^\/@[\w.]{1,40}\/post\/([\w-]{5,20})(?:\/media)?\/?$/ },
+      { kind: 'post', re: /^\/t\/([\w-]{5,20})\/?$/ },
+    ],
+  },
+  {
+    id: 'tumblr',
+    name: 'Tumblr',
+    domains: ['tumblr.com', 'tmblr.co'],
+    rules: [
+      { host: 'tmblr.co', kind: 'share', short: true, re: /^\/([\w-]+)\/?$/ },
+      // {blog}.tumblr.com/post/{id}/{slug}
+      { kind: 'post', re: /^\/post\/(\d{6,20})(?:\/[^/]*)?\/?$/ },
+      // www.tumblr.com/{blog}/{id}/{slug} (the blog's name is read from the URL by the provider)
+      { kind: 'post', re: /^\/[\w-]{1,64}\/(\d{6,20})(?:\/[^/]*)?\/?$/ },
+    ],
+  },
+  {
+    id: 'snapchat',
+    name: 'Snapchat',
+    domains: ['snapchat.com'],
+    rules: [
+      { host: 't.snapchat.com', kind: 'share', short: true, re: /^\/([\w-]+)\/?$/ },
+      { kind: 'share', short: true, re: /^\/t\/([\w-]+)\/?$/ },
+      { kind: 'spotlight', re: /^\/(?:@[\w.-]{1,40}\/)?spotlight\/([\w-]{10,200})\/?$/ },
+      // A public Story saved on the profile (highlight)
+      { kind: 'highlight', re: /^\/@[\w.-]{1,40}\/highlight\/([\w-]{10,64})(?:\/embed)?\/?$/ },
+      { kind: 'profile', re: /^\/(?:add\/|@)([\w.-]{1,40})\/?$/ },
+    ],
+  },
+  {
+    id: 'reddit',
+    name: 'Reddit',
+    domains: ['reddit.com', 'redd.it'],
+    rules: [
+      // A direct image link (public, no login needed).
+      { host: 'i.redd.it', kind: 'image', re: /^\/([\w-]{5,40}\.(?:jpe?g|png|gif|webp))$/ },
+      { host: 'v.redd.it', kind: 'share', short: true, re: /^\/(\w{5,20})\/?$/ },
+      { host: 'redd.it', kind: 'post', re: /^\/(\w{4,12})\/?$/ },
+      // Share links: /r/{sub}/s/{code}
+      { kind: 'share', short: true, re: /^\/(?:r|u|user)\/[\w-]{1,30}\/s\/(\w{5,20})\/?$/ },
+      // /r/{sub}/comments/{id}/{slug}/ (also a comment's link), /comments/{id}, /user/{name}/comments/{id}
+      { kind: 'post', re: /^\/(?:(?:r|u|user)\/[\w-]{1,30}\/)?comments\/(\w{4,12})(?:\/[^?#]*)?$/ },
     ],
   },
   {

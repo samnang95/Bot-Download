@@ -6,6 +6,7 @@ import { createUrlHandler } from './handlers/url.js';
 import { createQualityCallback, createQualityCommand, QUALITY_CALLBACK } from './handlers/quality.js';
 import { createLanguageCallback, createLanguageCommand, LANGUAGE_CALLBACK } from './handlers/language.js';
 import { createMp3Callback, createMp3Command, MP3_CALLBACK } from './handlers/mp3.js';
+import { createCookiesCommand } from './handlers/cookies.js';
 import { accessControl } from './middleware/accessControl.js';
 import { languageFor, t } from '../i18n/index.js';
 import { createErrorHandler } from './middleware/errorBoundary.js';
@@ -16,7 +17,7 @@ export const commandsFor = (lang) =>
 export const COMMANDS = commandsFor('en');
 
 /** Build the bot with all middleware and handlers. Does not start it. */
-export function createBot({ config, logger, mediaService, providers, prefs }) {
+export function createBot({ config, logger, mediaService, providers, prefs, cookieStore }) {
   const bot = new Bot(config.botToken);
 
   // On Telegram "429 Too Many Requests" (e.g. several albums in a row), wait retry_after and retry.
@@ -37,6 +38,7 @@ export function createBot({ config, logger, mediaService, providers, prefs }) {
   pm.command('mp3', createMp3Command({ logger, mediaService }));
   pm.callbackQuery(MP3_CALLBACK, createMp3Callback({ mediaService }));
   pm.command('quality', createQualityCommand({ prefs }));
+  pm.command('cookies', createCookiesCommand({ cookieStore }));
   pm.callbackQuery(QUALITY_CALLBACK, createQualityCallback({ prefs, logger }));
   pm.command('language', createLanguageCommand());
   pm.callbackQuery(LANGUAGE_CALLBACK, createLanguageCallback({ prefs, logger }));

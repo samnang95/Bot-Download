@@ -44,6 +44,8 @@ export function buildDownloadArgs(
     skipNoFormats = false,
     noPlaylist = false,
     directOnly = false,
+    cookies,
+    skipDownload = false,
   },
 ) {
   return [
@@ -66,6 +68,10 @@ export function buildDownloadArgs(
     '-f', formatSelector(maxBytes, { directOnly }),
     '-S', sort,
     ...(writePages ? ['--write-pages'] : []),
+    // Login: a private copy of the cookies file (yt-dlp rewrites the file it is given).
+    ...(cookies ? ['--cookies', cookies] : []),
+    // Only read the data (with writePages: the pages are saved for us to read), no media.
+    ...(skipDownload ? ['--skip-download'] : []),
     // Skip items without video (e.g. photos in an Instagram carousel) instead of failing.
     ...(skipNoFormats ? ['--ignore-no-formats-error'] : []),
     '--merge-output-format', 'mp4',
@@ -89,7 +95,7 @@ export function buildDownloadArgs(
  * maxSourceBytes: the downloaded audio may be bigger than the final MP3 (it is re-encoded
  * at a bitrate that fits), but not unlimited.
  */
-export function buildAudioArgs(url, { outDir, extractors, maxSourceBytes }) {
+export function buildAudioArgs(url, { outDir, extractors, maxSourceBytes, cookies }) {
   return [
     '--ignore-config',
     '--no-cache-dir',
@@ -110,6 +116,7 @@ export function buildAudioArgs(url, { outDir, extractors, maxSourceBytes }) {
     '-S', 'abr:160',
     '--max-filesize', String(maxSourceBytes),
     '--write-thumbnail',
+    ...(cookies ? ['--cookies', cookies] : []),
     '-o', path.join(outDir, '%(id).80s.%(ext)s'),
     '-o', `thumbnail:${path.join(outDir, 'cover.%(ext)s')}`,
     '--print', `video:${DURATION_MARKER}%(duration)s`,

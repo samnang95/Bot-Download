@@ -34,13 +34,13 @@ function setup({ enqueueError } = {}) {
   return { handler, ctx, enqueued, replies };
 }
 
-test('facebook, tiktok and instagram links are queued; other platforms get "coming soon"', async () => {
+test('links of supported platforms are queued', async () => {
   const s = setup();
   await s.handler(s.ctx('https://fb.watch/abc123/ https://www.tiktok.com/@u/video/7234567890123456789 https://www.instagram.com/p/C1a2B3c4D5e/'));
   assert.deepEqual(s.enqueued.map((d) => d.platform), ['facebook', 'tiktok', 'instagram']);
   const s2 = setup();
-  await s2.handler(s2.ctx('https://www.linkedin.com/posts/jane-doe_topic-activity-7123456789012345678-AbCd'));
-  assert.match(s2.replies[0], /LinkedIn support is coming soon/);
+  await s2.handler(s2.ctx('https://www.linkedin.com/posts/jane-doe_topic-activity-7123456789012345678-AbCd https://www.threads.com/@zuck/post/DgfgliqGxvH'));
+  assert.deepEqual(s2.enqueued.map((d) => d.platform), ['linkedin', 'threads']);
 });
 
 test('busy user gets a friendly message', async () => {
@@ -52,7 +52,7 @@ test('busy user gets a friendly message', async () => {
 test('message without links gets usage hint', async () => {
   const s = setup();
   await s.handler(s.ctx('hello'));
-  assert.match(s.replies[0], /public Facebook, TikTok, Instagram, X \(Twitter\), YouTube or Pinterest post/);
+  assert.match(s.replies[0], /public Facebook, TikTok, Instagram, X \(Twitter\), YouTube, Pinterest, Threads, LinkedIn, Snapchat or Tumblr post/);
 });
 
 test('caption: post text + source, within Telegram limit, emoji never split', async () => {

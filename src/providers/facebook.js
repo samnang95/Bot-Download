@@ -1,3 +1,5 @@
+import { httpGet } from '../engines/http.js';
+import { withLogin } from '../services/cookies.js';
 import { NoMediaError } from '../errors/index.js';
 import { downloadVideoAdaptive, reducedNote } from './common/media.js';
 import { addNote, mergeNotes } from '../i18n/index.js';
@@ -30,7 +32,7 @@ export function createFacebookProvider({
   resolveShortLink = defaultResolve,
   fetchPhotos = (url, dir, opts) =>
     fetchFacebookPhotos(url, dir, { budgetMs: config.downloadTimeoutMs, ffmpegPath: config.ffmpegPath, ...opts }),
-  fetchAlbum = (url, dir) => fetchFacebookAlbum(url, dir, { budgetMs: config.downloadTimeoutMs, ffmpegPath: config.ffmpegPath }),
+  fetchAlbum = (url, dir, opts) => fetchFacebookAlbum(url, dir, { budgetMs: config.downloadTimeoutMs, ffmpegPath: config.ffmpegPath, ...opts }),
   downloadVideo = (url, dir, opts) => downloadVideoWithYtDlp(url, dir, config, opts),
 }) {
   return {
@@ -45,10 +47,12 @@ export function createFacebookProvider({
       const url = canonicalFacebookUrl(resolved.url);
 
       if (VIDEO_ONLY.has(resolved.kind)) return downloadVideo(url, dir, options);
+      // With a login, page requests to Facebook carry its cookies (images on its CDN never do).
+      const pageOpts = options.login ? { get: withLogin(httpGet, options.login) } : {};
 
       try {
-        if (resolved.kind === 'photo') return await fetchPhotos(url, dir);
-        if (resolved.kind === 'album') return await fetchAlbum(url, dir);
+        if (resolved.kind === 'photo') return await fetchPhotos(url, dir, pageOpts);
+        if (resolved.kind === 'album') return await fetchAlbum(url, dir, pageOpts);
         return await fetchPost(url, dir, options);
       } catch (err) {
         if (err instanceof NoMediaError) throw new NoMediaError(NO_MEDIA_MESSAGE);
@@ -69,7 +73,7 @@ export function createFacebookProvider({
     let photos = null;
     try {
       // With a video present, only take objects typed as Photo (never the video's thumbnail).
-      photos = await fetchPhotos(url, dir, { typedOnly: Boolean(videos) });
+      photos = await fetchPhotos(url, dir, { typedOnly: Boolean(videos), ...(options.login && { get: withLogin(httpGet, options.login) }) });
     } catch (err) {
       if (!videos) throw err; // nothing else to send
       // The video is enough; the photo part is optional.
@@ -84,10 +88,11 @@ export function createFacebookProvider({
   }
 }
 
-async function downloadVideoWithYtDlp(url, dir, config, { maxHeight } = {}) {
+async function downloadVideoWithYtDlp(url, dir, config, { maxHeight, login } = {}) {
   const { items, description, height, reduced } = await downloadVideoAdaptive(url, dir, config, {
     extractors: EXTRACTORS,
     maxHeight,
+    cookies: login?.file,
   });
   if (items.length === 0) throw new NoMediaError();
   if (description) items.text = description;

@@ -109,6 +109,7 @@ export function createXProvider({
           skipNoFormats: true,
           writePages: true,
           cwd: pagesDir,
+          cookies: options.login?.file,
         });
       } catch (err) {
         downloadError = err;
@@ -139,6 +140,7 @@ export function createXProvider({
               extractors: EXTRACTORS,
               maxHeight: options.maxHeight,
               noPlaylist: true,
+              cookies: options.login?.file,
             });
             videos.push(...one.items);
             if (one.reduced) reducedHeights.push(one.height);

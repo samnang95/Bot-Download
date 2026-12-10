@@ -8,6 +8,7 @@ import { createJobQueue } from './services/jobQueue.js';
 import { createMediaService } from './services/mediaService.js';
 import { createRateLimiter } from './services/rateLimiter.js';
 import { createUserPrefs } from './services/userPrefs.js';
+import { createCookieStore } from './services/cookies.js';
 import { runProcess, killAllProcesses } from './engines/process.js';
 
 async function main() {
@@ -48,9 +49,12 @@ async function main() {
   const rateLimiter = createRateLimiter({ limit: config.rateLimitPerMinute });
   const prefs = createUserPrefs({ dataDir: config.dataDir, logger, defaults: { quality: config.maxVideoHeight } });
   await prefs.load();
-  const mediaService = createMediaService({ config, logger, providers, queue, rateLimiter, prefs });
+  // Login cookies (data/cookies/*.txt), only for LOGIN_USER_IDS. The folder is private to this user.
+  await mkdir(config.cookiesDir, { recursive: true, mode: 0o700 });
+  const cookieStore = createCookieStore({ dir: config.cookiesDir, loginUserIds: config.loginUserIds, logger });
+  const mediaService = createMediaService({ config, logger, providers, queue, rateLimiter, prefs, cookieStore });
 
-  const bot = createBot({ config, logger, mediaService, providers, prefs });
+  const bot = createBot({ config, logger, mediaService, providers, prefs, cookieStore });
 
   // Check the token with Telegram before starting (calls getMe).
   try {

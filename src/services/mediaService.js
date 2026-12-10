@@ -1,16 +1,20 @@
+import { mkdir, rm } from 'node:fs/promises';
+import path from 'node:path';
 import { InlineKeyboard } from 'grammy';
 import { AppError, BusyError, RateLimitedError, ShuttingDownError, UnsupportedUrlError, userMessageFor } from '../errors/index.js';
 import { QueueClosedError } from './jobQueue.js';
 import { withTempDir } from '../utils/tempDir.js';
 import { sendMedia } from './sender.js';
 import { t } from '../i18n/index.js';
+import { needsLogin } from './cookies.js';
 
 /**
  * Orchestrates one link: rate limit -> provider -> temp dir download -> send -> cleanup.
  * Runs in the background queue so the bot keeps answering other messages.
  */
-export function createMediaService({ config, logger, providers, queue, rateLimiter, prefs }) {
+export function createMediaService({ config, logger, providers, queue, rateLimiter, prefs, cookieStore }) {
   const inFlight = new Set(); // user IDs with an active job
+
 
   async function processOne(ctx, detection) {
     const provider = providers.get(detection); // throws PlatformNotReadyError
@@ -23,7 +27,7 @@ export function createMediaService({ config, logger, providers, queue, rateLimit
       await ctx.replyWithChatAction(audio ? 'upload_voice' : 'upload_video').catch(() => {});
       await withTempDir(config.tempDir, async (dir) => {
         const maxHeight = prefs?.get(ctx.from.id).quality ?? config.maxVideoHeight;
-        const items = audio ? await provider.fetchAudio(detection, dir) : await provider.fetch(detection, dir, { maxHeight });
+        const items = await fetchWithLogin({ provider, detection, dir, userId: ctx.from?.id, cookieStore, logger, audio, maxHeight });
         await ctx.replyWithChatAction(CHAT_ACTIONS[items[0].type] ?? 'upload_photo').catch(() => {});
         await sendMedia(ctx, items, {
           caption: buildCaption(provider.name, items, ctx.lang),
@@ -80,6 +84,31 @@ export function createMediaService({ config, logger, providers, queue, rateLimit
 }
 
 const CAPTION_LIMIT = 1024; // Telegram's caption limit
+
+/**
+ * Fetch as a logged-out visitor first. Only if that fails for a reason a login can fix, and
+ * this user may use the login, try once more with the platform's cookies (if there are any).
+ * Each try has its own folder, so a failed try never mixes files with the next one.
+ */
+export async function fetchWithLogin({ provider, detection, dir, userId, cookieStore, logger, audio = false, maxHeight }) {
+  const run = async (name, login) => {
+    const sub = path.join(dir, name);
+    await mkdir(sub, { recursive: true });
+    const options = { maxHeight, ...(login && { login }) };
+    return audio ? provider.fetchAudio(detection, sub, options) : provider.fetch(detection, sub, options);
+  };
+  try {
+    return await run('public');
+  } catch (err) {
+    if (!cookieStore?.canUse(userId) || !needsLogin(err)) throw err;
+    const jar = await cookieStore.forPlatform(provider.id);
+    if (!jar) throw err;
+    await rm(path.join(dir, 'public'), { recursive: true, force: true });
+    logger?.info({ userId, platform: provider.id, after: err.name }, 'retrying with login');
+    const file = await jar.writeTo(path.join(dir, 'cookies.txt'));
+    return run('login', { file, header: jar.header });
+  }
+}
 const CHAT_ACTIONS = { video: 'upload_video', audio: 'upload_voice', photo: 'upload_photo' };
 
 /** Callback data of the MP3 button: "mp3:" + the YouTube video ID (always 11 characters). */

@@ -66,12 +66,11 @@ test('closed queue rejects waiting and new jobs, running job finishes', async ()
   await q.onIdle();
 });
 
-test('registry: facebook, tiktok and instagram enabled, others coming soon', () => {
+test('registry: every detected platform has a provider; unknown ones are "coming soon"', async () => {
+  const { PLATFORMS } = await import('../src/services/platformDetector.js');
   const reg = createProviderRegistry({ config: {} });
-  assert.equal(reg.get({ platform: 'facebook' }).id, 'facebook');
-  assert.equal(reg.get({ platform: 'tiktok' }).id, 'tiktok');
-  assert.equal(reg.get({ platform: 'instagram' }).id, 'instagram');
-  assert.throws(() => reg.get({ platform: 'linkedin', platformName: 'LinkedIn' }), PlatformNotReadyError);
+  for (const p of PLATFORMS) assert.equal(reg.get({ platform: p.id }).id, p.id);
+  assert.throws(() => reg.get({ platform: 'myspace', platformName: 'Myspace' }), PlatformNotReadyError);
 });
 
 test('sender: 11 items -> one album of 10 + one single photo (albums need 2-10 items)', async () => {

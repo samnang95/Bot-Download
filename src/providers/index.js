@@ -2,6 +2,11 @@ import { PlatformNotReadyError } from '../errors/index.js';
 import { createFacebookProvider } from './facebook.js';
 import { createInstagramProvider } from './instagram.js';
 import { createPinterestProvider } from './pinterest.js';
+import { createThreadsProvider } from './threads.js';
+import { createLinkedInProvider } from './linkedin.js';
+import { createSnapchatProvider } from './snapchat.js';
+import { createTumblrProvider } from './tumblr.js';
+import { createRedditProvider } from './reddit.js';
 import { createTikTokProvider } from './tiktok.js';
 import { createXProvider } from './x.js';
 import { createYouTubeProvider } from './youtube.js';
@@ -14,6 +19,11 @@ export function createProviderRegistry({ config }) {
     ['x', createXProvider({ config })],
     ['youtube', createYouTubeProvider({ config })],
     ['pinterest', createPinterestProvider({ config })],
+    ['threads', createThreadsProvider({ config })],
+    ['linkedin', createLinkedInProvider({ config })],
+    ['snapchat', createSnapchatProvider({ config })],
+    ['tumblr', createTumblrProvider({ config })],
+    ['reddit', createRedditProvider({ config })],
   ]);
 
   return {
