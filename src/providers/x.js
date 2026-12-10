@@ -70,11 +70,12 @@ export function tweetSlots(tweet) {
   let media = mediaOf(tweet);
   if (media.length === 0) media = mediaOf(unwrap(tweet?.quoted_status_result?.result));
   return media
-    .filter((m) => m && typeof m === 'object' && m.id_str)
+    .map((m, i) => ({ m, index: i + 1 })) // position in the post: what yt-dlp's /video/N counts
+    .filter(({ m }) => m && typeof m === 'object' && m.id_str)
     .slice(0, MAX_ITEMS)
-    .map((m) => {
-      if (m.type === 'photo') return { type: 'photo', key: m.id_str, url: originalPhotoUrl(m.media_url_https) };
-      return { type: 'video', key: m.id_str, ...(m.type === 'animated_gif' && { animation: true }) };
+    .map(({ m, index }) => {
+      if (m.type === 'photo') return { type: 'photo', key: m.id_str, index, url: originalPhotoUrl(m.media_url_https) };
+      return { type: 'video', key: m.id_str, index, ...(m.type === 'animated_gif' && { animation: true }) };
     });
 }
 
@@ -89,6 +90,12 @@ export function tweetText(tweet) {
   const note = tweet?.note_tweet?.note_tweet_results?.result;
   let text = typeof note?.text === 'string' ? note.text : legacy.full_text;
   if (typeof text !== 'string') return null;
+  // Replies start with the "@user @user …" of the conversation, which X hides: keep only
+  // the visible part (display_text_range counts code points, hence Array.from).
+  const range = legacy.display_text_range;
+  if (text === legacy.full_text && Array.isArray(range) && range.length === 2 && range.every(Number.isInteger)) {
+    text = Array.from(text).slice(range[0], range[1]).join('');
+  }
 
   const remove = new Set([...mediaOf(tweet).map((m) => m.url), legacy.quoted_status_permalink?.url].filter(Boolean));
   for (const u of remove) text = text.split(u).join('');
@@ -153,9 +160,30 @@ export function createXProvider({
       const slots = tweetSlots(found.tweet);
       if (slots.length === 0) throw new NoMediaError(NO_MEDIA);
 
+      const videos = [...(result?.items ?? [])];
+      const reducedHeights = result?.reduced ? [result.height] : [];
+      if (result?.skippedTooLarge) {
+        // Some videos were over the size limit while the others fit: try each of those on
+        // its own, so it gets the smaller-version fallback like a one-video post would.
+        const missing = slots.filter((s) => s.type === 'video' && !s.animation && !videos.some((v) => fileOf(v, s.key)));
+        for (const slot of missing) {
+          try {
+            const one = await download(`${canonicalXUrl(resolved.id)}/video/${slot.index}`, path.join(dir, `item-${slot.index}`), {
+              extractors: EXTRACTORS,
+              maxHeight: options.maxHeight,
+              noPlaylist: true,
+            });
+            videos.push(...one.items);
+            if (one.reduced) reducedHeights.push(one.height);
+          } catch {
+            // still too large, or failed: the "N of M items" note says it is missing
+          }
+        }
+      }
+
       const items = await assemblePost({
         slots,
-        videos: result?.items ?? [],
+        videos,
         downloadError,
         keepUnmatched: false, // media IDs are reliable; extra files are from a quoted post
         fetchPhotos: (photoSlots) =>
@@ -165,10 +193,13 @@ export function createXProvider({
             { isAllowed: isAllowedXImage, get, ffmpegPath: config.ffmpegPath },
           ),
       });
-      return finishItems(items, { text: tweetText(found.tweet), reducedNote: noteFor(result, config) });
+      const reduced = reducedHeights.length ? reducedNote(Math.min(...reducedHeights), config.maxFileSizeBytes) : undefined;
+      return finishItems(items, { text: tweetText(found.tweet), reducedNote: reduced });
     },
   };
 }
+
+const fileOf = (video, key) => path.basename(video.path).startsWith(`${key}.`);
 
 const noteFor = (result, config) => (result?.reduced ? reducedNote(result.height, config.maxFileSizeBytes) : undefined);
 

@@ -171,3 +171,31 @@ test('sender: a single GIF is sent as an animation; in an album it goes in as a 
   await sendMedia(ctx, [{ type: 'video', animation: true, path: '/t/g.mp4' }, { type: 'photo', path: '/t/p.jpg' }]);
   assert.deepEqual(calls, [['animation', undefined], ['group', ['video', 'photo']]]);
 });
+
+test('reply text: the hidden "@user …" prefix is cut using display_text_range (code points)', () => {
+  const reply = tweet([], {
+    legacy: { full_text: '@alice @bob 😀 real text https://t.co/media', display_text_range: [12, 24], entities: { urls: [] } },
+  });
+  assert.equal(tweetText(reply), '😀 real text');
+});
+
+test('multi-video post: a video skipped as too large is retried alone with the size fallback', async () => {
+  const calls = [];
+  const provider = createXProvider({
+    config: { ffmpegPath: 'ffmpeg', maxFileSizeBytes: 50 * 1024 * 1024 },
+    resolveShortLink: async (d) => d,
+    download: async (url, _dir, opts) => {
+      calls.push([url, Boolean(opts.noPlaylist)]);
+      if (!opts.noPlaylist) {
+        await writeFile(path.join(opts.cwd, 'TweetResultByRestId.dump'), apiAnswer(tweet([photo('1'), video('2'), video('3')])));
+        return { items: [{ type: 'video', path: '/t/2.mp4', size: 1 }], skippedTooLarge: true };
+      }
+      return { items: [{ type: 'video', path: '/t/3.mp4', size: 1 }], reduced: true, height: 480 };
+    },
+    get: async () => ({ status: 200, contentType: 'image/jpeg', body: Buffer.from('jpg') }),
+  });
+  const items = await provider.fetch(detectPlatform('https://x.com/u/status/100'), await fresh());
+  assert.deepEqual(calls, [[canonicalXUrl('100'), false], [`${canonicalXUrl('100')}/video/3`, true]]); // 3rd item of the post
+  assert.deepEqual(items.map((i) => i.path ?? 'photo').map((p) => (p.startsWith('/t/') ? p : 'photo')), ['photo', '/t/2.mp4', '/t/3.mp4']);
+  assert.match(items.note, /smaller version \(up to 480p\)/);
+});

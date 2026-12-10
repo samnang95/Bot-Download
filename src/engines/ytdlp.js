@@ -31,7 +31,7 @@ export const DEFAULT_SORT = 'res:720,vcodec:h264,acodec:aac,ext:mp4:m4a';
  */
 export function buildDownloadArgs(
   url,
-  { outDir, maxBytes, extractors, maxItems = 4, sort = DEFAULT_SORT, writePages = false, skipNoFormats = false },
+  { outDir, maxBytes, extractors, maxItems = 4, sort = DEFAULT_SORT, writePages = false, skipNoFormats = false, noPlaylist = false },
 ) {
   return [
     '--ignore-config', // don't pick up a user/system config with cookies etc.
@@ -44,6 +44,8 @@ export function buildDownloadArgs(
     '--socket-timeout', '20',
     '--retries', '2',
     '--playlist-items', `1:${maxItems}`,
+    // Only the one item the URL points to (e.g. x.com/.../video/2), not the whole post.
+    ...(noPlaylist ? ['--no-playlist'] : []),
     '--match-filter', '!is_live', // live broadcasts never end -> can't be saved
     '--downloader', 'native', // native downloader enforces --max-filesize
     '--concurrent-fragments', '4', // streamed (HLS/DASH) videos come in small pieces: fetch 4 at a time

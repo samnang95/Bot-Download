@@ -16,11 +16,16 @@ const CONCURRENCY = 4;
 /**
  * Download with yt-dlp into dir and prepare every file for Telegram.
  * Returns { items, stdout, description } (items may be empty, e.g. audio-only results).
- * opts: extractors (required), sort, writePages, cwd, maxItems, skipNoFormats.
+ * opts: extractors (required), sort, writePages, cwd, maxItems, skipNoFormats, noPlaylist.
  */
-export async function downloadWithYtDlp(url, dir, config, { extractors, sort, writePages = false, cwd, maxItems, skipNoFormats } = {}) {
+export async function downloadWithYtDlp(
+  url,
+  dir,
+  config,
+  { extractors, sort, writePages = false, cwd, maxItems, skipNoFormats, noPlaylist } = {},
+) {
   const { stdout, tooLarge } = await runYtDlp(
-    buildDownloadArgs(url, { outDir: dir, maxBytes: config.maxFileSizeBytes, extractors, sort, writePages, maxItems, skipNoFormats }),
+    buildDownloadArgs(url, { outDir: dir, maxBytes: config.maxFileSizeBytes, extractors, sort, writePages, maxItems, skipNoFormats, noPlaylist }),
     { binary: config.ytdlpPath, timeoutMs: config.downloadTimeoutMs, maxBytes: config.maxFileSizeBytes, cwd, allowNoFormats: skipNoFormats },
   );
   let skipped = tooLarge ?? null;

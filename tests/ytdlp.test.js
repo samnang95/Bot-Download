@@ -126,3 +126,9 @@ test('multi-item runs: photo items and one too-large item do not fail the run', 
   const bad = await fakeYtDlp('', 'ERROR: [Instagram] p: No video formats found!\nERROR: [Instagram] v: HTTP Error 429: Too Many Requests\n', 1);
   await assert.rejects(runYtDlp([], { binary: bad, maxBytes: 10, allowNoFormats: true }), (e) => !(e instanceof MediaTooLargeError));
 });
+
+test('--no-playlist only when asked (one item of a post)', () => {
+  const base = { outDir: '/tmp/x', maxBytes: 1, extractors: ['twitter'] };
+  assert.ok(buildDownloadArgs('https://x.com/i/status/1/video/2', { ...base, noPlaylist: true }).includes('--no-playlist'));
+  assert.ok(!buildDownloadArgs('https://x.com/i/status/1', base).includes('--no-playlist'));
+});
