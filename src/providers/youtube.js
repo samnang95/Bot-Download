@@ -1,13 +1,17 @@
 import { NoMediaError } from '../errors/index.js';
 import { addNote } from '../i18n/index.js';
-import { downloadVideoAdaptive, reducedNote } from './common/media.js';
+import { audioNote, downloadAudio, downloadVideoAdaptive, reducedNote } from './common/media.js';
 import { parseBestRes } from '../engines/ytdlp.js';
 
 const EXTRACTORS = ['youtube'];
 
 export const canonicalYouTubeUrl = (id) => `https://www.youtube.com/watch?v=${id}`;
 
-export function createYouTubeProvider({ config, download = (url, dir, opts) => downloadVideoAdaptive(url, dir, config, opts) }) {
+export function createYouTubeProvider({
+  config,
+  download = (url, dir, opts) => downloadVideoAdaptive(url, dir, config, opts),
+  getAudio = (url, dir, opts) => downloadAudio(url, dir, config, opts),
+}) {
   return {
     id: 'youtube',
     name: 'YouTube',
@@ -30,6 +34,15 @@ export function createYouTubeProvider({ config, download = (url, dir, opts) => d
       if (result.reduced || (got && got < wanted)) {
         addNote(items, reducedNote(got && got < wanted ? got : result.height, config.maxFileSizeBytes));
       }
+      return items;
+    },
+
+    /** The video's sound as an MP3 (title, channel and thumbnail included). */
+    async fetchAudio(detection, dir) {
+      const result = await getAudio(canonicalYouTubeUrl(detection.id), dir, { extractors: EXTRACTORS });
+      const items = result?.items ?? [];
+      if (items.length === 0) throw new NoMediaError();
+      if (result.kbps < 128) addNote(items, audioNote(result.kbps, config.maxFileSizeBytes));
       return items;
     },
   };

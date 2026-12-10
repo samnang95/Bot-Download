@@ -55,3 +55,56 @@ export async function transcodeToH264(input, output, { ffmpegPath = 'ffmpeg', ti
 export async function convertToJpeg(input, output, { ffmpegPath = 'ffmpeg', timeoutMs = 30_000 } = {}) {
   await runProcess(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-nostdin', '-y', '-i', input, '-q:v', '2', output], { timeoutMs });
 }
+
+/** Duration in seconds of any media file (audio included), or null. */
+export async function probeDuration(file, { ffprobePath = 'ffprobe', timeoutMs = 20_000 } = {}) {
+  const { stdout } = await runProcess(ffprobePath, ['-v', 'error', '-show_entries', 'format=duration', '-of', 'json', '--', file], {
+    timeoutMs,
+  });
+  const n = Number(JSON.parse(stdout).format?.duration);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * Encode the first audio stream to MP3 at `kbps`, with title/artist tags and (optionally)
+ * a JPEG cover, which music players and Telegram show as the album art.
+ */
+export async function encodeMp3(input, output, { kbps, cover, title, artist, ffmpegPath = 'ffmpeg', timeoutMs } = {}) {
+  try {
+    await runProcess(
+      ffmpegPath,
+      [
+        '-hide_banner', '-loglevel', 'error', '-nostdin', '-y',
+        '-i', input,
+        ...(cover ? ['-i', cover] : []),
+        '-map', '0:a:0',
+        ...(cover ? ['-map', '1:v:0', '-c:v', 'mjpeg', '-disposition:v', 'attached_pic', '-metadata:s:v', 'title=Cover (front)'] : []),
+        '-c:a', 'libmp3lame', '-b:a', `${kbps}k`,
+        '-id3v2_version', '3',
+        ...(title ? ['-metadata', `title=${title}`] : []),
+        ...(artist ? ['-metadata', `artist=${artist}`] : []),
+        '-f', 'mp3',
+        output,
+      ],
+      { timeoutMs },
+    );
+  } catch (err) {
+    if (err.timedOut) throw new DownloadTimeoutError();
+    throw new DownloadError('mp3 encode failed', { cause: err });
+  }
+}
+
+/** A small JPEG (at most 320 px, as Telegram wants for audio thumbnails) from any image. */
+export async function makeCover(input, output, { ffmpegPath = 'ffmpeg', timeoutMs = 30_000 } = {}) {
+  await runProcess(
+    ffmpegPath,
+    [
+      '-hide_banner', '-loglevel', 'error', '-nostdin', '-y',
+      '-i', input,
+      '-vf', 'scale=320:320:force_original_aspect_ratio=decrease',
+      '-frames:v', '1', '-q:v', '4',
+      output,
+    ],
+    { timeoutMs },
+  );
+}

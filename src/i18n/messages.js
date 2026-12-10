@@ -26,6 +26,7 @@ export const en = {
   'error.shareLinkFailed': "I couldn't open that share link. The post may have been deleted, or it isn't public.",
   'error.private': "That content is private or needs a login, so I can't save it. Only public posts work.",
   'error.tooLarge': 'That video is too large to send through Telegram (limit {mb} MB).',
+  'error.audioTooLong': 'That video is too long: even at low quality its MP3 would be over {mb} MB (Telegram\'s limit).',
   'error.timeout': 'The download took too long and was stopped. The video may be too long. Please try a shorter one.',
   'error.download': "I couldn't download that right now. Please try again in a few minutes.",
   'error.regionBlocked':
@@ -60,11 +61,13 @@ export const en = {
 
   // progress and captions
   'status.downloading': '⏳ Downloading from {platform}…',
+  'status.downloadingAudio': '⏳ Making the MP3 from {platform}…',
   'status.queued': '🕒 Queued: other downloads are running. Yours will start shortly.',
   'caption.savedFrom': 'Saved from {platform}',
   'note.someOfItems': '{n} of {total} items',
   'note.someOfPhotos': '{n} of {total} photos',
   'note.reduced': 'smaller version (up to {height}p): the best quality was over {mb} MB',
+  'note.audioReduced': 'MP3 at {kbps} kbps so the long audio fits in {mb} MB',
 
   'access.private': 'Sorry, this bot is private.',
 
@@ -84,7 +87,12 @@ export const en = {
   // commands menu
   'cmd.start': 'Welcome message',
   'cmd.help': 'How to use this bot',
+  'cmd.mp3': 'Get a YouTube video as MP3',
   'cmd.quality': 'Choose video quality',
+  'mp3.usage': 'Send /mp3 followed by a YouTube link, for example:\n/mp3 https://youtu.be/…\n\nYou can also tap 🎵 MP3 under any YouTube video I send.',
+  'mp3.onlyYouTube': 'MP3 works with YouTube links only (videos and Shorts).',
+  'mp3.button': '🎵 MP3',
+  'mp3.started': 'Making the MP3…',
   'cmd.language': 'Choose language (English / Khmer)',
 
   start:
@@ -109,6 +117,7 @@ export const en = {
     '• Sensitive (age-restricted) posts and protected accounts need a login.\n\n' +
     'YouTube:\n' +
     '• Videos and Shorts (including youtu.be links). The caption is the video title.\n' +
+    '• MP3: send /mp3 + a YouTube link, or tap 🎵 MP3 under a YouTube video (up to 192 kbps, with title and cover).\n' +
     '• Age-restricted, private and members-only videos need a login.\n\n' +
     'Pinterest:\n' +
     '• Video pins and photo pins (original size), including pin.it links.\n' +
@@ -121,7 +130,7 @@ export const en = {
     "• Videos over 50 MB even at 360p (Telegram's bot limit). Larger videos are sent as a smaller version.\n\n" +
     "Tip: if you can't see a post in a private/incognito browser window, I can't save it.\n\n" +
     'Please only save content you have the right to use.\n\n' +
-    'Commands:\n/start - welcome message\n/help - this message\n' +
+    'Commands:\n/start - welcome message\n/help - this message\n/mp3 - YouTube video as MP3\n' +
     '/quality - choose video quality (1080p, 720p, 480p, 360p)\n/language - English or Khmer',
 };
 
@@ -148,6 +157,7 @@ export const km = {
   'error.shareLinkFailed': 'ខ្ញុំមិនអាចបើកតំណចែករំលែកនោះបានទេ។ ប៉ុស្តិ៍នោះប្រហែលជាត្រូវបានលុប ឬមិនមែនជាសាធារណៈ។',
   'error.private': 'មាតិកានោះជាឯកជន ឬត្រូវការ login ដូច្នេះខ្ញុំមិនអាចរក្សាទុកបានទេ។ មានតែប៉ុស្តិ៍សាធារណៈទេដែលអាចទាញយកបាន។',
   'error.tooLarge': 'វីដេអូនោះធំពេកមិនអាចផ្ញើតាម Telegram បានទេ (កំណត់ត្រឹម {mb} MB)។',
+  'error.audioTooLong': 'វីដេអូនោះវែងពេក៖ ទោះបីគុណភាពទាបក៏ដោយ MP3 របស់វានៅតែលើស {mb} MB (ដែនកំណត់របស់ Telegram)។',
   'error.timeout': 'ការទាញយកយូរពេក ហើយត្រូវបានបញ្ឈប់។ វីដេអូនោះប្រហែលជាវែងពេក។ សូមសាកល្បងវីដេអូខ្លីជាងនេះ។',
   'error.download': 'ខ្ញុំមិនអាចទាញយកវាបានទេនៅពេលនេះ។ សូមព្យាយាមម្តងទៀតក្នុងរយៈពេលប៉ុន្មាននាទីទៀត។',
   'error.regionBlocked':
@@ -180,11 +190,13 @@ export const km = {
   'link.sendAsText': 'សូមផ្ញើតំណមកខ្ញុំជាអក្សរ។',
 
   'status.downloading': '⏳ កំពុងទាញយកពី {platform}…',
+  'status.downloadingAudio': '⏳ កំពុងបង្កើត MP3 ពី {platform}…',
   'status.queued': '🕒 កំពុងរង់ចាំ៖ មានការទាញយកផ្សេងទៀតកំពុងដំណើរការ។ របស់អ្នកនឹងចាប់ផ្តើមក្នុងពេលឆាប់ៗនេះ។',
   'caption.savedFrom': 'រក្សាទុកពី {platform}',
   'note.someOfItems': '{n} ក្នុងចំណោម {total} ធាតុ',
   'note.someOfPhotos': '{n} ក្នុងចំណោម {total} រូបភាព',
   'note.reduced': 'កំណែតូចជាង (រហូតដល់ {height}p)៖ គុណភាពល្អបំផុតលើសពី {mb} MB',
+  'note.audioReduced': 'MP3 {kbps} kbps ដើម្បីឲ្យសំឡេងវែងនេះមិនលើស {mb} MB',
 
   'access.private': 'សូមអភ័យទោស bot នេះជាឯកជន។',
 
@@ -201,7 +213,12 @@ export const km = {
 
   'cmd.start': 'សារស្វាគមន៍',
   'cmd.help': 'របៀបប្រើ bot នេះ',
+  'cmd.mp3': 'ទាញយកវីដេអូ YouTube ជា MP3',
   'cmd.quality': 'ជ្រើសរើសគុណភាពវីដេអូ',
+  'mp3.usage': 'សូមផ្ញើ /mp3 បន្តដោយតំណ YouTube ឧទាហរណ៍៖\n/mp3 https://youtu.be/…\n\nអ្នកក៏អាចចុច 🎵 MP3 នៅក្រោមវីដេអូ YouTube ដែលខ្ញុំផ្ញើបានដែរ។',
+  'mp3.onlyYouTube': 'MP3 ដំណើរការតែជាមួយតំណ YouTube ប៉ុណ្ណោះ (វីដេអូ និង Shorts)។',
+  'mp3.button': '🎵 MP3',
+  'mp3.started': 'កំពុងបង្កើត MP3…',
   'cmd.language': 'ជ្រើសរើសភាសា (អង់គ្លេស / ខ្មែរ)',
 
   start:
@@ -226,6 +243,7 @@ export const km = {
     '• ប៉ុស្តិ៍រសើប (កំណត់អាយុ) និងគណនីដែលការពារ ត្រូវការ login។\n\n' +
     'YouTube៖\n' +
     '• វីដេអូ និង Shorts (រួមទាំងតំណ youtu.be)។ ចំណងជើងគឺជាឈ្មោះវីដេអូ។\n' +
+    '• MP3៖ ផ្ញើ /mp3 + តំណ YouTube ឬចុច 🎵 MP3 នៅក្រោមវីដេអូ YouTube (រហូតដល់ 192 kbps មានចំណងជើង និងរូបគម្រប)។\n' +
     '• វីដេអូកំណត់អាយុ វីដេអូឯកជន និងវីដេអូសម្រាប់តែសមាជិក ត្រូវការ login។\n\n' +
     'Pinterest៖\n' +
     '• pin វីដេអូ និង pin រូបភាព (ទំហំដើម) រួមទាំងតំណ pin.it។\n' +
@@ -238,6 +256,6 @@ export const km = {
     '• វីដេអូលើសពី 50 MB សូម្បីតែនៅ 360p (ដែនកំណត់ bot របស់ Telegram)។ វីដេអូធំជាងនេះត្រូវបានផ្ញើជាកំណែតូចជាង។\n\n' +
     'គន្លឹះ៖ បើអ្នកមើលមិនឃើញប៉ុស្តិ៍ក្នុងផ្ទាំងកម្មវិធីរុករកឯកជន (incognito) ខ្ញុំក៏មិនអាចរក្សាទុកវាបានដែរ។\n\n' +
     'សូមរក្សាទុកតែមាតិកាដែលអ្នកមានសិទ្ធិប្រើប៉ុណ្ណោះ។\n\n' +
-    'ពាក្យបញ្ជា៖\n/start - សារស្វាគមន៍\n/help - សារនេះ\n' +
+    'ពាក្យបញ្ជា៖\n/start - សារស្វាគមន៍\n/help - សារនេះ\n/mp3 - វីដេអូ YouTube ជា MP3\n' +
     '/quality - ជ្រើសរើសគុណភាពវីដេអូ (1080p, 720p, 480p, 360p)\n/language - ភាសាអង់គ្លេស ឬខ្មែរ',
 };

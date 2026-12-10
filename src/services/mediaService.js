@@ -1,4 +1,5 @@
-import { AppError, BusyError, RateLimitedError, ShuttingDownError, userMessageFor } from '../errors/index.js';
+import { InlineKeyboard } from 'grammy';
+import { AppError, BusyError, RateLimitedError, ShuttingDownError, UnsupportedUrlError, userMessageFor } from '../errors/index.js';
 import { QueueClosedError } from './jobQueue.js';
 import { withTempDir } from '../utils/tempDir.js';
 import { sendMedia } from './sender.js';
@@ -13,18 +14,23 @@ export function createMediaService({ config, logger, providers, queue, rateLimit
 
   async function processOne(ctx, detection) {
     const provider = providers.get(detection); // throws PlatformNotReadyError
-    const status = await ctx.reply(t(ctx.lang, 'status.downloading', { platform: provider.name }));
+    const audio = Boolean(detection.audio); // MP3 instead of the video
+    if (audio && !provider.fetchAudio) throw new UnsupportedUrlError('mp3.onlyYouTube');
+    const status = await ctx.reply(t(ctx.lang, audio ? 'status.downloadingAudio' : 'status.downloading', { platform: provider.name }));
     const started = Date.now();
 
     try {
-      await ctx.replyWithChatAction('upload_video').catch(() => {});
+      await ctx.replyWithChatAction(audio ? 'upload_voice' : 'upload_video').catch(() => {});
       await withTempDir(config.tempDir, async (dir) => {
         const maxHeight = prefs?.get(ctx.from.id).quality ?? config.maxVideoHeight;
-        const items = await provider.fetch(detection, dir, { maxHeight });
-        await ctx.replyWithChatAction(items[0].type === 'video' ? 'upload_video' : 'upload_photo').catch(() => {});
-        await sendMedia(ctx, items, { caption: buildCaption(provider.name, items, ctx.lang) });
+        const items = audio ? await provider.fetchAudio(detection, dir) : await provider.fetch(detection, dir, { maxHeight });
+        await ctx.replyWithChatAction(CHAT_ACTIONS[items[0].type] ?? 'upload_photo').catch(() => {});
+        await sendMedia(ctx, items, {
+          caption: buildCaption(provider.name, items, ctx.lang),
+          replyMarkup: !audio && provider.fetchAudio ? mp3Button(ctx.lang, detection, items) : undefined,
+        });
         logger.info(
-          { userId: ctx.from?.id, platform: provider.id, kind: detection.kind, items: items.length, ms: Date.now() - started },
+          { userId: ctx.from?.id, platform: provider.id, kind: detection.kind, audio, items: items.length, ms: Date.now() - started },
           'media sent',
         );
       });
@@ -74,6 +80,16 @@ export function createMediaService({ config, logger, providers, queue, rateLimit
 }
 
 const CAPTION_LIMIT = 1024; // Telegram's caption limit
+const CHAT_ACTIONS = { video: 'upload_video', audio: 'upload_voice', photo: 'upload_photo' };
+
+/** Callback data of the MP3 button: "mp3:" + the YouTube video ID (always 11 characters). */
+export const MP3_CALLBACK_PREFIX = 'mp3:';
+
+/** A "🎵 MP3" button under a single video, for platforms that can give the sound alone. */
+export function mp3Button(lang, detection, items) {
+  if (items.length !== 1 || items[0].type !== 'video' || !/^[\w-]{11}$/.test(detection.id ?? '')) return undefined;
+  return new InlineKeyboard().text(t(lang, 'mp3.button'), `${MP3_CALLBACK_PREFIX}${detection.id}`);
+}
 
 /**
  * Post text (shortened if needed) + where it came from, within Telegram's caption limit.

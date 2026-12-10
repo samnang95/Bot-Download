@@ -106,6 +106,7 @@ test('/language: buttons, saved choice, reply switches language', async () => {
 });
 
 test('command menu exists in both languages', () => {
-  assert.deepEqual(commandsFor('en').map((c) => c.command), ['start', 'help', 'quality', 'language']);
-  assert.equal(commandsFor('km')[3].description, km['cmd.language']);
+  assert.deepEqual(commandsFor('en').map((c) => c.command), ['start', 'help', 'mp3', 'quality', 'language']);
+  assert.equal(commandsFor('km')[4].description, km['cmd.language']);
+  assert.equal(commandsFor('km')[2].description, km['cmd.mp3']);
 });

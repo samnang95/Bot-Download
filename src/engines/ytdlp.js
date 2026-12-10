@@ -18,6 +18,7 @@ const DESC_MARKER = 'TBOT_DESC:';
 const TITLE_MARKER = 'TBOT_TITLE:';
 const DIMS_MARKER = 'TBOT_DIMS:';
 const DURATION_MARKER = 'TBOT_DUR:';
+const ARTIST_MARKER = 'TBOT_ARTIST:';
 
 /**
  * Build yt-dlp arguments for downloading one URL into outDir.
@@ -80,6 +81,50 @@ export function buildDownloadArgs(
     '--',
     url,
   ];
+}
+
+/**
+ * yt-dlp arguments for the audio track only (made into an MP3 by us afterwards), plus the
+ * thumbnail (cover.*) for the MP3's cover art. One item only, never a playlist.
+ * maxSourceBytes: the downloaded audio may be bigger than the final MP3 (it is re-encoded
+ * at a bitrate that fits), but not unlimited.
+ */
+export function buildAudioArgs(url, { outDir, extractors, maxSourceBytes }) {
+  return [
+    '--ignore-config',
+    '--no-cache-dir',
+    '--no-progress',
+    '--no-warnings',
+    '--no-mtime',
+    '--restrict-filenames',
+    '--use-extractors', extractors.join(','),
+    '--socket-timeout', '20',
+    '--retries', '2',
+    '--no-playlist',
+    '--playlist-items', '1',
+    '--match-filter', '!is_live',
+    '--downloader', 'native',
+    '--concurrent-fragments', '4',
+    // Audio only, a plain file download when there is one; about 160 kbps is plenty for an MP3 of up to 192 kbps.
+    '-f', 'ba[protocol^=http]/ba',
+    '-S', 'abr:160',
+    '--max-filesize', String(maxSourceBytes),
+    '--write-thumbnail',
+    '-o', path.join(outDir, '%(id).80s.%(ext)s'),
+    '-o', `thumbnail:${path.join(outDir, 'cover.%(ext)s')}`,
+    '--print', `video:${DURATION_MARKER}%(duration)s`,
+    '--print', `after_move:${FILE_MARKER}%(filepath)s`,
+    '--print', `after_move:${TITLE_MARKER}%(title)+j`,
+    '--print', `after_move:${ARTIST_MARKER}%(artist,creator,uploader,channel)+j`,
+    '--no-quiet',
+    '--',
+    url,
+  ];
+}
+
+/** The artist (or channel name) printed by yt-dlp for audio downloads, or null. */
+export function parseArtist(stdout) {
+  return parseMarker(stdout, ARTIST_MARKER);
 }
 
 /**

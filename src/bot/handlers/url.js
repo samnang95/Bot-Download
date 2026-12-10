@@ -13,7 +13,7 @@ const REASON_KEYS = {
   login_required: 'link.loginRequired',
 };
 
-function describeFailure(result, lang) {
+export function describeFailure(result, lang) {
   return t(lang, REASON_KEYS[result.reason] ?? REASON_KEYS.invalid_url, { platform: result.platformName });
 }
 

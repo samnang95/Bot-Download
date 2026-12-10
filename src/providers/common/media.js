@@ -1,7 +1,16 @@
 import { readdir, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { buildDownloadArgs, parseDescription, parseOutputFiles, parseTitle, runYtDlp } from '../../engines/ytdlp.js';
-import { probeVideo, transcodeToH264, convertToJpeg } from '../../engines/ffmpeg.js';
+import {
+  buildAudioArgs,
+  buildDownloadArgs,
+  parseArtist,
+  parseDescription,
+  parseDuration,
+  parseOutputFiles,
+  parseTitle,
+  runYtDlp,
+} from '../../engines/ytdlp.js';
+import { encodeMp3, makeCover, probeDuration, probeVideo, transcodeToH264, convertToJpeg } from '../../engines/ffmpeg.js';
 import { httpGet } from '../../engines/http.js';
 import { DownloadError, DownloadTimeoutError, MediaTooLargeError } from '../../errors/index.js';
 import { mkdir } from 'node:fs/promises';
@@ -217,3 +226,85 @@ export async function downloadVideoAdaptive(
 
 /** Caption note when a smaller version was sent (translated when the caption is built). */
 export const reducedNote = (height, maxBytes) => note('note.reduced', { height, mb: Math.round(maxBytes / (1024 * 1024)) });
+
+/** MP3 bitrates we use, best first. 32 kbps still fits about 3.5 hours in 50 MB. */
+export const MP3_BITRATES = [192, 160, 128, 112, 96, 80, 64, 48, 32];
+
+/** The best MP3 bitrate (kbps) that keeps `duration` seconds under maxBytes (5% margin), or null if none fits. */
+export function mp3Bitrate(duration, maxBytes) {
+  if (!(duration > 0)) return 128; // unknown length: a safe middle; the size is checked after encoding
+  const fit = (maxBytes * 8 * 0.95) / duration / 1000;
+  return MP3_BITRATES.find((b) => b <= fit) ?? null;
+}
+
+/** A file name for the MP3 from its title: no path or control characters, not too long. */
+export function audioFileName(title) {
+  const clean = String(title ?? '')
+    .replace(/[\\/:*?"<>|\u0000-\u001f\u007f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const short = [...clean].slice(0, 60).join('').trim();
+  return `${short || 'audio'}.mp3`;
+}
+
+/**
+ * Download the audio track with yt-dlp and make it an MP3 that fits the size limit: the
+ * bitrate is chosen from the length (192 kbps for most songs, lower for long videos).
+ * Returns { items: [audio item], title, kbps }. The item carries title, performer, duration,
+ * the cover (thumbnail) path and the file name to show in Telegram.
+ */
+export async function downloadAudio(url, dir, config, { extractors }) {
+  const maxBytes = config.maxFileSizeBytes;
+  const { stdout } = await runYtDlp(buildAudioArgs(url, { outDir: dir, extractors, maxSourceBytes: Math.max(maxBytes * 8, 400 * 1024 * 1024) }), {
+    binary: config.ytdlpPath,
+    timeoutMs: config.downloadTimeoutMs,
+    maxBytes,
+  });
+  const source = parseOutputFiles(stdout, dir)[0];
+  if (!source || !(await stat(source).catch(() => null))) throw new DownloadError('no audio file');
+
+  const ffmpegPath = config.ffmpegPath ?? 'ffmpeg';
+  const duration = parseDuration(stdout) ?? (await probeDuration(source, { ffprobePath: config.ffprobePath ?? 'ffprobe' }).catch(() => null));
+  const kbps = mp3Bitrate(duration, maxBytes);
+  if (!kbps) throw new MediaTooLargeError(maxBytes, { key: 'error.audioTooLong' });
+
+  const title = parseTitle(stdout);
+  const performer = parseArtist(stdout);
+  const cover = await coverImage(dir, ffmpegPath);
+  const output = path.join(dir, 'out.mp3');
+  await encodeMp3(source, output, { kbps, cover, title, artist: performer, ffmpegPath, timeoutMs: config.downloadTimeoutMs });
+  await unlink(source).catch(() => {}); // free the disk early
+
+  const { size } = await stat(output);
+  const item = checkSize(
+    {
+      type: 'audio',
+      path: output,
+      size,
+      filename: audioFileName(title),
+      ...(duration > 0 && { duration: Math.round(duration) }),
+      ...(title && { title }),
+      ...(performer && { performer }),
+      ...(cover && { thumbnail: cover }),
+    },
+    maxBytes,
+  );
+  return { items: [item], title, kbps };
+}
+
+/** The thumbnail yt-dlp saved (cover.*), made into a small JPEG; null if there is none or it fails. */
+async function coverImage(dir, ffmpegPath) {
+  const names = await readdir(dir).catch(() => []);
+  const thumb = names.find((n) => /^cover\.(?:jpe?g|png|webp)$/i.test(n));
+  if (!thumb) return null;
+  const output = path.join(dir, 'cover-small.jpg');
+  try {
+    await makeCover(path.join(dir, thumb), output, { ffmpegPath });
+    return output;
+  } catch {
+    return null;
+  }
+}
+
+/** Caption note when the MP3 bitrate had to be lowered to fit the size limit. */
+export const audioNote = (kbps, maxBytes) => note('note.audioReduced', { kbps, mb: Math.round(maxBytes / (1024 * 1024)) });

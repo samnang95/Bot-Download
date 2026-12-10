@@ -5,14 +5,16 @@ import { InputFile } from 'grammy';
  * One item -> sendVideo/sendPhoto (a GIF -> sendAnimation, so it loops like a GIF);
  * several -> albums of up to 10 (albums can't hold animations: GIFs go in as videos).
  */
-export async function sendMedia(ctx, items, { caption } = {}) {
+export async function sendMedia(ctx, items, { caption, replyMarkup } = {}) {
   if (items.length === 1) {
     const [item] = items;
-    const file = new InputFile(item.path);
-    if (item.type === 'video' && item.animation) return ctx.replyWithAnimation(file, { caption, ...gifMeta(item) });
+    const file = new InputFile(item.path, item.filename);
+    const extra = { caption, ...(replyMarkup && { reply_markup: replyMarkup }) };
+    if (item.type === 'audio') return ctx.replyWithAudio(file, { ...extra, ...audioMeta(item) });
+    if (item.type === 'video' && item.animation) return ctx.replyWithAnimation(file, { ...extra, ...gifMeta(item) });
     return item.type === 'video'
-      ? ctx.replyWithVideo(file, { caption, ...videoMeta(item) })
-      : ctx.replyWithPhoto(file, { caption });
+      ? ctx.replyWithVideo(file, { ...extra, ...videoMeta(item) })
+      : ctx.replyWithPhoto(file, extra);
   }
 
   for (let i = 0; i < items.length; i += 10) {
@@ -30,6 +32,16 @@ export async function sendMedia(ctx, items, { caption } = {}) {
     }));
     await ctx.replyWithMediaGroup(group);
   }
+}
+
+/** Title, artist, length and cover art shown in Telegram's music player. */
+function audioMeta(item) {
+  return {
+    ...(item.title && { title: item.title.slice(0, 256) }),
+    ...(item.performer && { performer: item.performer.slice(0, 256) }),
+    ...(item.duration && { duration: item.duration }),
+    ...(item.thumbnail && { thumbnail: new InputFile(item.thumbnail) }),
+  };
 }
 
 function gifMeta(item) {
