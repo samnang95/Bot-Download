@@ -2,8 +2,8 @@
  * Every message the bot sends, in English (en) and Khmer (km).
  * {name} placeholders are filled in by t(). A key missing in km falls back to en.
  */
-const PLATFORMS = 'Facebook, TikTok, Instagram, X (Twitter) and YouTube';
-const PLATFORMS_OR = 'Facebook, TikTok, Instagram, X (Twitter) or YouTube';
+const PLATFORMS = 'Facebook, TikTok, Instagram, X (Twitter), YouTube and Pinterest';
+const PLATFORMS_OR = 'Facebook, TikTok, Instagram, X (Twitter), YouTube or Pinterest';
 
 export const en = {
   // errors
@@ -40,6 +40,9 @@ export const en = {
   'error.notAPost.instagram': 'That Instagram link is not a single post, reel or video. Send the link of one post (Share → Copy link).',
   'error.notAPost.tiktok': 'That TikTok link is not a single video or photo post. Send the link of one post (Share → Copy link).',
   'error.notAPost.x': 'That X link is not a single post. Send the link of one post (Share → Copy link).',
+  'error.notAPost.pinterest': 'That Pinterest link is not a single pin. Send the link of one pin (Share → Copy link). Boards and profiles are not supported.',
+  'error.pinterest.external':
+    "That pin only shows a video from another website, so Pinterest has no copy of it. Open the pin's source and send me that link instead.",
   'error.x.noMedia': "That post has no photo, video or GIF I can save. Live broadcasts, Spaces and link previews aren't supported.",
   'error.x.unavailable':
     "X doesn't show that post to logged-out visitors. It may be deleted, marked as sensitive (age-restricted), or from a protected account.",
@@ -107,6 +110,9 @@ export const en = {
     'YouTube:\n' +
     '• Videos and Shorts (including youtu.be links). The caption is the video title.\n' +
     '• Age-restricted, private and members-only videos need a login.\n\n' +
+    'Pinterest:\n' +
+    '• Video pins and photo pins (original size), including pin.it links.\n' +
+    '• Pins with several photos (up to 20). Boards and profiles are not supported.\n\n' +
     "The post's text is added as the caption.\n\n" +
     "What doesn't work:\n" +
     '• Private, friends-only and group posts, and stories (they need a login).\n' +
@@ -119,8 +125,8 @@ export const en = {
     '/quality - choose video quality (1080p, 720p, 480p, 360p)\n/language - English or Khmer',
 };
 
-const PLATFORMS_KM = 'Facebook, TikTok, Instagram, X (Twitter) និង YouTube';
-const PLATFORMS_OR_KM = 'Facebook, TikTok, Instagram, X (Twitter) ឬ YouTube';
+const PLATFORMS_KM = 'Facebook, TikTok, Instagram, X (Twitter), YouTube និង Pinterest';
+const PLATFORMS_OR_KM = 'Facebook, TikTok, Instagram, X (Twitter), YouTube ឬ Pinterest';
 const INCOGNITO_TIP_KM = 'គន្លឹះ៖ សូមបើកតំណនោះក្នុងផ្ទាំងកម្មវិធីរុករកឯកជន (incognito)។ បើអ្នកមើលមិនឃើញនៅទីនោះ ខ្ញុំក៏មើលមិនឃើញដែរ។';
 
 export const km = {
@@ -156,6 +162,9 @@ export const km = {
     'តំណ Instagram នោះមិនមែនជាប៉ុស្តិ៍ reel ឬវីដេអូតែមួយទេ។ សូមផ្ញើតំណនៃប៉ុស្តិ៍មួយ (Share → Copy link)។',
   'error.notAPost.tiktok': 'តំណ TikTok នោះមិនមែនជាវីដេអូ ឬប៉ុស្តិ៍រូបភាពតែមួយទេ។ សូមផ្ញើតំណនៃប៉ុស្តិ៍មួយ (Share → Copy link)។',
   'error.notAPost.x': 'តំណ X នោះមិនមែនជាប៉ុស្តិ៍តែមួយទេ។ សូមផ្ញើតំណនៃប៉ុស្តិ៍មួយ (Share → Copy link)។',
+  'error.notAPost.pinterest': 'តំណ Pinterest នោះមិនមែនជា pin តែមួយទេ។ សូមផ្ញើតំណនៃ pin មួយ (Share → Copy link)។ មិនគាំទ្រ board និង profile ទេ។',
+  'error.pinterest.external':
+    'pin នោះគ្រាន់តែបង្ហាញវីដេអូពីគេហទំព័រផ្សេង ដូច្នេះ Pinterest គ្មានច្បាប់ចម្លងរបស់វាទេ។ សូមបើកប្រភពរបស់ pin ហើយផ្ញើតំណនោះមកខ្ញុំជំនួសវិញ។',
   'error.x.noMedia': 'ប៉ុស្តិ៍នោះគ្មានរូបភាព វីដេអូ ឬ GIF ដែលខ្ញុំអាចរក្សាទុកបានទេ។ មិនគាំទ្រការផ្សាយបន្តផ្ទាល់ Spaces និងការមើលតំណជាមុនទេ។',
   'error.x.unavailable':
     'X មិនបង្ហាញប៉ុស្តិ៍នោះដល់អ្នកដែលមិនបាន login ទេ។ វាប្រហែលជាត្រូវបានលុប ត្រូវបានសម្គាល់ថាជាមាតិការសើប (កំណត់អាយុ) ឬមកពីគណនីដែលការពារ។',
@@ -218,6 +227,9 @@ export const km = {
     'YouTube៖\n' +
     '• វីដេអូ និង Shorts (រួមទាំងតំណ youtu.be)។ ចំណងជើងគឺជាឈ្មោះវីដេអូ។\n' +
     '• វីដេអូកំណត់អាយុ វីដេអូឯកជន និងវីដេអូសម្រាប់តែសមាជិក ត្រូវការ login។\n\n' +
+    'Pinterest៖\n' +
+    '• pin វីដេអូ និង pin រូបភាព (ទំហំដើម) រួមទាំងតំណ pin.it។\n' +
+    '• pin ដែលមានរូបភាពច្រើន (រហូតដល់ 20 រូប)។ មិនគាំទ្រ board និង profile ទេ។\n\n' +
     'អត្ថបទរបស់ប៉ុស្តិ៍ត្រូវបានបន្ថែមជាចំណងជើង។\n\n' +
     'អ្វីដែលមិនដំណើរការ៖\n' +
     '• ប៉ុស្តិ៍ឯកជន សម្រាប់តែមិត្តភក្តិ ប៉ុស្តិ៍ក្នុងក្រុម និង Story (ត្រូវការ login)។\n' +

@@ -86,6 +86,23 @@ export const PLATFORMS = [
     ],
   },
   {
+    id: 'pinterest',
+    name: 'Pinterest',
+    domains: [
+      'pinterest.com', 'pin.it', 'pinterest.co.uk', 'pinterest.ca', 'pinterest.com.au', 'pinterest.co.nz', 'pinterest.ie',
+      'pinterest.fr', 'pinterest.de', 'pinterest.at', 'pinterest.ch', 'pinterest.it', 'pinterest.es', 'pinterest.pt',
+      'pinterest.nl', 'pinterest.dk', 'pinterest.se', 'pinterest.jp', 'pinterest.kr', 'pinterest.co.kr', 'pinterest.ph',
+      'pinterest.com.mx', 'pinterest.cl', 'pinterest.co.in', 'pinterest.in', 'pinterest.id', 'pinterest.vn', 'pinterest.com.vn',
+    ],
+    rules: [
+      { host: 'pin.it', kind: 'share', short: true, re: /^\/([\w-]+)\/?$/ },
+      // pin.it redirects through api.pinterest.com/url_shortener/{code}/redirect/
+      { host: 'api.pinterest.com', kind: 'share', short: true, re: /^\/url_shortener\/([\w-]+)\/redirect\/?$/ },
+      // /pin/{id}/, /pin/{title-slug}--{id}/, and /pin/{id}/sent/ (shared from the app)
+      { kind: 'pin', re: /^\/pin\/(?:[\w-]*--)?(\d{5,25})(?:\/sent)?\/?$/ },
+    ],
+  },
+  {
     id: 'linkedin',
     name: 'LinkedIn',
     domains: ['linkedin.com', 'lnkd.in'],

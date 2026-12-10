@@ -52,7 +52,7 @@ test('busy user gets a friendly message', async () => {
 test('message without links gets usage hint', async () => {
   const s = setup();
   await s.handler(s.ctx('hello'));
-  assert.match(s.replies[0], /public Facebook, TikTok, Instagram, X \(Twitter\) or YouTube post/);
+  assert.match(s.replies[0], /public Facebook, TikTok, Instagram, X \(Twitter\), YouTube or Pinterest post/);
 });
 
 test('caption: post text + source, within Telegram limit, emoji never split', async () => {
