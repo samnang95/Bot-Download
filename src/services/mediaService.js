@@ -4,7 +4,8 @@ import { InlineKeyboard } from 'grammy';
 import { AppError, BusyError, RateLimitedError, ShuttingDownError, UnsupportedUrlError, userMessageFor } from '../errors/index.js';
 import { QueueClosedError } from './jobQueue.js';
 import { withTempDir } from '../utils/tempDir.js';
-import { sendMedia } from './sender.js';
+import { sendMedia, sentFileId } from './sender.js';
+import { cacheKey } from './mediaCache.js';
 import { t } from '../i18n/index.js';
 import { needsLogin } from './cookies.js';
 
@@ -12,7 +13,7 @@ import { needsLogin } from './cookies.js';
  * Orchestrates one link: rate limit -> provider -> temp dir download -> send -> cleanup.
  * Runs in the background queue so the bot keeps answering other messages.
  */
-export function createMediaService({ config, logger, providers, queue, rateLimiter, prefs, cookieStore }) {
+export function createMediaService({ config, logger, providers, queue, rateLimiter, prefs, cookieStore, mediaCache }) {
   const inFlight = new Set(); // user IDs with an active job
 
 
@@ -20,19 +21,39 @@ export function createMediaService({ config, logger, providers, queue, rateLimit
     const provider = providers.get(detection); // throws PlatformNotReadyError
     const audio = Boolean(detection.audio); // MP3 instead of the video
     if (audio && !provider.fetchAudio) throw new UnsupportedUrlError('mp3.onlyYouTube');
+    const maxHeight = prefs?.get(ctx.from.id).quality ?? config.maxVideoHeight;
+    const send = (items) =>
+      sendMedia(ctx, items, {
+        caption: buildCaption(provider.name, items, ctx.lang),
+        replyMarkup: !audio && provider.fetchAudio ? mp3Button(ctx.lang, detection, items) : undefined,
+      });
+
+    // Sent before: send the same files again (no download, no upload).
+    const key = mediaCache?.enabled ? cacheKey(detection, { audio, maxHeight }) : null;
+    const cached = key ? mediaCache.get(key) : null;
+    if (cached) {
+      try {
+        await send(cached);
+        logger.info({ userId: ctx.from?.id, platform: provider.id, kind: detection.kind, audio, items: cached.length, cached: true }, 'media sent');
+        return;
+      } catch (err) {
+        // Telegram refused a saved file: forget it and download as usual.
+        mediaCache.delete(key);
+        logger.warn({ platform: provider.id, error: err.name }, 'cached media failed, downloading again');
+      }
+    }
+
     const status = await ctx.reply(t(ctx.lang, audio ? 'status.downloadingAudio' : 'status.downloading', { platform: provider.name }));
     const started = Date.now();
 
     try {
       await ctx.replyWithChatAction(audio ? 'upload_voice' : 'upload_video').catch(() => {});
       await withTempDir(config.tempDir, async (dir) => {
-        const maxHeight = prefs?.get(ctx.from.id).quality ?? config.maxVideoHeight;
         const items = await fetchWithLogin({ provider, detection, dir, userId: ctx.from?.id, cookieStore, logger, audio, maxHeight });
         await ctx.replyWithChatAction(CHAT_ACTIONS[items[0].type] ?? 'upload_photo').catch(() => {});
-        await sendMedia(ctx, items, {
-          caption: buildCaption(provider.name, items, ctx.lang),
-          replyMarkup: !audio && provider.fetchAudio ? mp3Button(ctx.lang, detection, items) : undefined,
-        });
+        const sent = await send(items);
+        // Not what the owner's login fetched: others must not get it without asking the site.
+        if (key && !items.viaLogin) mediaCache.set(key, items, sent.map(sentFileId));
         logger.info(
           { userId: ctx.from?.id, platform: provider.id, kind: detection.kind, audio, items: items.length, ms: Date.now() - started },
           'media sent',
@@ -106,7 +127,9 @@ export async function fetchWithLogin({ provider, detection, dir, userId, cookieS
     await rm(path.join(dir, 'public'), { recursive: true, force: true });
     logger?.info({ userId, platform: provider.id, after: err.name }, 'retrying with login');
     const file = await jar.writeTo(path.join(dir, 'cookies.txt'));
-    return run('login', { file, header: jar.header });
+    const items = await run('login', { file, header: jar.header });
+    items.viaLogin = true;
+    return items;
   }
 }
 const CHAT_ACTIONS = { video: 'upload_video', audio: 'upload_voice', photo: 'upload_photo' };

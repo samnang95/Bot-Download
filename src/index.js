@@ -11,6 +11,7 @@ import { createUserPrefs } from './services/userPrefs.js';
 import { createCookieStore } from './services/cookies.js';
 import { runProcess, killAllProcesses } from './engines/process.js';
 import { createYtDlpUpdater } from './services/ytdlpUpdater.js';
+import { createMediaCache } from './services/mediaCache.js';
 
 async function main() {
   let config;
@@ -53,7 +54,10 @@ async function main() {
   // Login cookies (data/cookies/*.txt), only for LOGIN_USER_IDS. The folder is private to this user.
   await mkdir(config.cookiesDir, { recursive: true, mode: 0o700 });
   const cookieStore = createCookieStore({ dir: config.cookiesDir, loginUserIds: config.loginUserIds, logger });
-  const mediaService = createMediaService({ config, logger, providers, queue, rateLimiter, prefs, cookieStore });
+  // Links already sent: re-sent from Telegram's copy (data/media-cache.json).
+  const mediaCache = createMediaCache({ dataDir: config.dataDir, logger, days: config.mediaCacheDays });
+  await mediaCache.load();
+  const mediaService = createMediaService({ config, logger, providers, queue, rateLimiter, prefs, cookieStore, mediaCache });
 
   const bot = createBot({ config, logger, mediaService, providers, prefs, cookieStore });
   // Daily yt-dlp update, only while no download is running.
@@ -93,6 +97,7 @@ async function main() {
     await Promise.race([queue.onIdle(), wait(15_000)]);
     killAllProcesses();
     await Promise.race([queue.onIdle(), wait(3_000)]);
+    await Promise.race([mediaCache.flush(), wait(3_000)]);
     logger.info('bye');
     process.exit(0);
   };

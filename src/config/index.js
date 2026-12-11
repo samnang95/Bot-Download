@@ -59,6 +59,8 @@ const schema = z.object({
   MAX_CONCURRENT_DOWNLOADS: optional(z.coerce.number().int().min(1).max(10).default(2)),
   MAX_VIDEO_HEIGHT: optional(z.coerce.number().pipe(z.union([z.literal(360), z.literal(480), z.literal(720), z.literal(1080)])).default(720)),
   DATA_DIR: optional(z.string().default('./data')),
+  // Same link again within this many days: the saved files are re-sent at once. 0 = off.
+  MEDIA_CACHE_DAYS: optional(z.coerce.number().min(0).max(30).default(7)),
   COOKIES_DIR: optional(z.string().optional()),
 });
 
@@ -91,6 +93,7 @@ export function parseConfig(env) {
     maxConcurrentDownloads: e.MAX_CONCURRENT_DOWNLOADS,
     maxVideoHeight: e.MAX_VIDEO_HEIGHT,
     dataDir: path.resolve(e.DATA_DIR),
+    mediaCacheDays: e.MEDIA_CACHE_DAYS,
     loginUserIds: Object.freeze(e.LOGIN_USER_IDS),
     cookiesDir: path.resolve(e.COOKIES_DIR ?? path.join(e.DATA_DIR, 'cookies')),
   });
