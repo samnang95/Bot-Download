@@ -10,6 +10,7 @@ import { createRateLimiter } from './services/rateLimiter.js';
 import { createUserPrefs } from './services/userPrefs.js';
 import { createCookieStore } from './services/cookies.js';
 import { runProcess, killAllProcesses } from './engines/process.js';
+import { createYtDlpUpdater } from './services/ytdlpUpdater.js';
 
 async function main() {
   let config;
@@ -55,6 +56,8 @@ async function main() {
   const mediaService = createMediaService({ config, logger, providers, queue, rateLimiter, prefs, cookieStore });
 
   const bot = createBot({ config, logger, mediaService, providers, prefs, cookieStore });
+  // Daily yt-dlp update, only while no download is running.
+  const updater = createYtDlpUpdater({ config, logger, queue });
 
   // Check the token with Telegram before starting (calls getMe).
   try {
@@ -81,6 +84,7 @@ async function main() {
     if (stopping) return;
     stopping = true;
     logger.info({ signal }, 'shutting down');
+    updater.stop();
     queue.close(); // waiting jobs are rejected; their users are told to resend
     await bot.stop();
     // Give running downloads up to 15s to finish, then kill them. Temp dirs are
@@ -99,7 +103,10 @@ async function main() {
   await bot.start({
     drop_pending_updates: true, // ignore messages sent while the bot was offline
     allowed_updates: ['message', 'callback_query'], // callback_query: /quality buttons
-    onStart: (me) => logger.info(`bot @${me.username} is running (long polling). Press Ctrl+C to stop.`),
+    onStart: (me) => {
+      logger.info(`bot @${me.username} is running (long polling). Press Ctrl+C to stop.`);
+      updater.start();
+    },
   });
   logger.info(`bot stopped (enabled: ${providers.enabled().join(', ')})`);
 }

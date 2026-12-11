@@ -25,13 +25,13 @@ export class ProcessError extends Error {
  * The child gets its own process group, so on timeout we kill it AND anything it
  * started (yt-dlp starts ffmpeg). Resolves { stdout, stderr } on exit code 0.
  */
-export function runProcess(binary, args, { timeoutMs, cwd } = {}) {
+export function runProcess(binary, args, { timeoutMs, cwd, env } = {}) {
   return new Promise((resolve, reject) => {
     let child;
     try {
       child = spawn(binary, args, {
         cwd,
-        env: childEnv(),
+        env: { ...childEnv(), ...env }, // env: extra variables (never secrets)
         stdio: ['ignore', 'pipe', 'pipe'],
         shell: false,
         detached: true, // new process group -> killable as a whole

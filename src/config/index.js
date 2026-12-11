@@ -52,6 +52,8 @@ const schema = z.object({
   RATE_LIMIT_PER_MINUTE: optional(z.coerce.number().int().positive().default(5)),
   TEMP_DIR: optional(z.string().default('./tmp')),
   YTDLP_PATH: optional(z.string().default('yt-dlp')),
+  // Update yt-dlp once a day (sites change often and yt-dlp fixes them quickly).
+  YTDLP_AUTO_UPDATE: optional(z.enum(['true', 'false']).default('true')),
   FFMPEG_PATH: optional(z.string().default('ffmpeg')),
   FFPROBE_PATH: optional(z.string().default('ffprobe')),
   MAX_CONCURRENT_DOWNLOADS: optional(z.coerce.number().int().min(1).max(10).default(2)),
@@ -83,6 +85,7 @@ export function parseConfig(env) {
     rateLimitPerMinute: e.RATE_LIMIT_PER_MINUTE,
     tempDir: path.resolve(e.TEMP_DIR),
     ytdlpPath: e.YTDLP_PATH,
+    ytdlpAutoUpdate: e.YTDLP_AUTO_UPDATE === 'true',
     ffmpegPath: e.FFMPEG_PATH,
     ffprobePath: e.FFPROBE_PATH,
     maxConcurrentDownloads: e.MAX_CONCURRENT_DOWNLOADS,
